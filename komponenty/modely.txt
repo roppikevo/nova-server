@@ -1,4 +1,4 @@
-# skupina|cielovy subor|velkost|sha256 (- = zisti sa z Hugging Face)|adresa (ked nefunguje, instalator si vypyta novu)
+# group|target file|size|sha256 (- = looked up on Hugging Face)|url (if broken, the installer asks for a new one)
 OxCoder-9B|/opt/ai/models/OxCoder-9B/OxCoder-9B-Q4_K_M.gguf|5629117536|a171c091c67c3547c45ec58f1b85a888d73725315fde71bc929ff9f8c255bb6f|https://huggingface.co/prithivMLmods/OxCoder-9B-GGUF/resolve/main/OxCoder-9B.Q4_K_M.gguf
 NaNovel-9B|/opt/ai/models/NaNovel-9B/NaNovel-9B.Q4_K_M.gguf|5627045376|301932a9da8f519764e1ca39cccca1fd7b8936d8e0ff1b6b5cdf86ce1e59fb5b|https://huggingface.co/mradermacher/NaNovel-9B-GGUF/resolve/main/NaNovel-9B.Q4_K_M.gguf
 Devstral-Small-2-24B|/opt/ai/models/devstral/Devstral-Small-2-24B-Instruct-abliterated.Q4_K_M.gguf|14333914176|6f906d34e49035b49079d6a98567ca95baa01b987f9838284628e5100a870ca1|https://huggingface.co/mradermacher/Devstral-Small-2-24B-Instruct-abliterated-GGUF/resolve/main/Devstral-Small-2-24B-Instruct-abliterated.Q4_K_M.gguf

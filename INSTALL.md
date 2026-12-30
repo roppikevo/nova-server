@@ -1,62 +1,62 @@
-# Inštalácia na Linux (lokálny server)
+# Installing on Linux (local server)
 
-Overené verzie: Ubuntu 26.04, RTX 4060 8 GB, 30 GB RAM, CUDA 13.5. **Inštalátor ešte nebol vyskúšaný na čistom počítači.**
+Tested versions: Ubuntu 26.04, RTX 4060 8 GB, 30 GB RAM, CUDA 13.5. **The installer has not been tried on a clean machine yet.**
 
-## Treba
-- Linux x86_64 s `apt` a `systemd`, používateľ so `sudo`
-- karta NVIDIA RTX 40 s 8 GB, odporúčané 32 GB RAM
-- aspoň 60 GB voľných v `/opt` (so všetkými doplnkami asi 220 GB)
-- internet počas inštalácie
+## You need
+- Linux x86_64 with `apt` and `systemd`, a user with `sudo`
+- an NVIDIA RTX 40 card with 8 GB, 32 GB RAM recommended
+- at least 60 GB free in `/opt` (about 220 GB with all add-ons)
+- internet during installation
 
-## 1. Priprav systém
+## 1. Prepare the system
 ```bash
 sudo apt update && sudo apt install -y git curl ubuntu-drivers-common
-sudo ubuntu-drivers install      # ovládač NVIDIA, preskoč ak už funguje nvidia-smi
+sudo ubuntu-drivers install      # NVIDIA driver, skip if nvidia-smi already works
 sudo reboot
 ```
-Po reštarte musí `nvidia-smi` ukázať kartu.
+After the reboot `nvidia-smi` must show your card.
 
 ## 2. CUDA Toolkit 13
-Na https://developer.nvidia.com/cuda-downloads vyber Linux, x86_64, **runfile (local)** a skopíruj odkaz na súbor `.run`. Inštalátor si ho vypýta, keď CUDA chýba.
+At https://developer.nvidia.com/cuda-downloads choose Linux, x86_64, **runfile (local)** and copy the link to the `.run` file. The installer asks for it when CUDA is missing.
 
-## 3. Stiahni projekt
+## 3. Get the project
 ```bash
 git clone https://github.com/roppikevo/nova-server.git
 cd nova-server
 ```
 
-## 4. Inštaluj (bez sudo pred príkazom)
+## 4. Install (no sudo in front)
 ```bash
-bash install.sh --nanecisto   # len ukáže kroky
+bash install.sh --dry-run   # only shows the steps
 bash install.sh
 ```
-Heslo pre `sudo` si vypýta sám. Na otázky odpovedz `a` = áno, Enter = nie. Pre základ potvrď balíky, Basalt, model (25,5 GB) a Open WebUI. Doplnky môžeš preskočiť a pridať neskôr.
+It asks for your `sudo` password itself. Answer questions with `y` = yes, Enter = no. For the base system confirm the packages, Basalt, the model (25.5 GB) and Open WebUI. Add-ons can be skipped and added later.
 
-## 5. Prvý účet a dokončenie
-1. Na serveri alebo z iného počítača v sieti otvor `http://IP-SERVERA:8080` (IP ukáže `hostname -I`).
-2. Vytvor **prvý účet**, ten je hlavný správca. Urob to hneď.
-3. Počkaj, kým sa stránka sama obnoví.
-4. Spusti `bash dokonci.sh` a potom stránku obnov (Ctrl+F5).
-5. Vyber model **Qwen4 - server** a napíš: „vytvor projekt moj-projekt“.
+## 5. First account and finishing
+1. On the server, or from another computer on the network, open `http://SERVER-IP:8080` (`hostname -I` shows the IP).
+2. Create the **first account**; it is the main administrator. Do it right away.
+3. Wait until the page reloads by itself.
+4. Run `bash dokonci.sh`, then reload the page (Ctrl+F5).
+5. Choose the model **Qwen4 - server** and write: "create project my-project".
 
-## 6. Prístup z domácej siete
-Ak máš zapnutý firewall `ufw`, povoľ porty 8080 (stránka) a 18093 (lišta) len pre svoju sieť (uprav rozsah podľa seba):
+## 6. Access from your home network
+If the `ufw` firewall is on, open ports 8080 (page) and 18093 (control panel) for your own network only (adjust the range):
 ```bash
 sudo ufw allow from 192.168.1.0/24 to any port 8080,18093 proto tcp
 ```
-Tieto porty **nepresmerúvaj na routeri do internetu**. Na prístup zvonku použi VPN.
+**Do not forward these ports** on your router to the internet. Use a VPN for outside access.
 
-Ak sa zmení IP servera, uprav `NOVA_HOSTS` v `~/.config/nova-server.env` a reštartuj server. Najlepšie nastav serveru na routeri pevnú IP.
+If the server's IP changes, edit `NOVA_HOSTS` in `~/.config/nova-server.env` and restart the server. It is best to give the server a fixed IP on the router.
 
-## Keď niečo nejde
-| Problém | Kontrola |
+## Troubleshooting
+| Problem | Check |
 |---|---|
-| stránka sa neotvorí | `systemctl status open-webui` |
-| model neodpovedá (načítanie trvá asi minútu) | `tail -50 ~/nova-agent/basalt40/server.log` |
-| model nevie pracovať so súbormi | `systemctl --user status most`, spustil si `dokonci.sh`? |
-| niečo sa preskočilo alebo zlyhalo | znova `bash install.sh` |
+| the page does not open | `systemctl status open-webui` |
+| the model does not answer (loading takes about a minute) | `tail -50 ~/nova-agent/basalt40/server.log` |
+| the model cannot work with files | `systemctl --user status most`; did you run `dokonci.sh`? |
+| something was skipped or failed | run `bash install.sh` again |
 
-## Odinštalovanie
+## Uninstall
 ```bash
 bash uninstall.sh
 ```

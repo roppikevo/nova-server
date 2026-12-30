@@ -1,13 +1,13 @@
 #!/bin/bash
-# Spusti: sudo bash ~/basalt-rtx40/stav/zapni-ucty.sh        (vratit spat: sudo bash ~/basalt-rtx40/stav/zapni-ucty.sh zrus)
-# Zapne registraciu novych uctov (hned aktivne, rola user), modely pre vsetkych prihlasenych a posielanie
-# mena pouzivatela nastrojom Server (most podla neho vyberie projekty). Restartuje Open WebUI (asi 20 s).
+# Run: sudo bash ~/basalt-rtx40/stav/zapni-ucty.sh        (revert: sudo bash ~/basalt-rtx40/stav/zapni-ucty.sh zrus)
+# Enables account sign-up (active at once, role user), models for all signed-in users and forwarding
+# the user name to the Server tools (used to pick projects). Restarts Open WebUI (about 20 s).
 set -e
-[ "$(id -u)" = 0 ] || { echo "Spusti cez sudo"; exit 1; }
-U=${SUDO_USER:?spusti cez sudo ako bezny pouzivatel}; SIGNUP=${NOVA_SIGNUP:-0}; HM=$(getent passwd $U | cut -d: -f6); ENVF=/etc/default/open-webui; DB=/opt/ai/open-webui/data/webui.db; TS=$(date +%Y%m%d-%H%M%S)
-[ -f $HM/qwen-most/profily.py ] || { echo "Chyba $HM/qwen-most/profily.py, najprv nasad most s profilmi"; exit 1; }
+[ "$(id -u)" = 0 ] || { echo "Run with sudo"; exit 1; }
+U=${SUDO_USER:?run with sudo as a regular user}; SIGNUP=${NOVA_SIGNUP:-0}; HM=$(getent passwd $U | cut -d: -f6); ENVF=/etc/default/open-webui; DB=/opt/ai/open-webui/data/webui.db; TS=$(date +%Y%m%d-%H%M%S)
+[ -f $HM/qwen-most/profily.py ] || { echo "Missing $HM/qwen-most/profily.py, deploy the tool server with profiles first"; exit 1; }
 cp -a $ENVF $ENVF.zaloha-$TS
-echo "Zastavujem Open WebUI..."; systemctl stop open-webui
+echo "Stopping Open WebUI..."; systemctl stop open-webui
 cp -a $DB $DB.zaloha-ucty-$TS
 if [ "$1" = zrus ]; then
   sed -i '/^ENABLE_FORWARD_USER_INFO_HEADERS=/d;/^BYPASS_MODEL_ACCESS_CONTROL=/d' $ENVF; ZAP=0; rm -f $HM/qwen-most/HLAVICKY
@@ -28,10 +28,10 @@ if r:
     for x in L:
         if (x.get("info") or {}).get("id") == "most": x.setdefault("config", {})["access_grants"] = [{"principal_type": "user", "principal_id": "*", "permission": "read"}] if zap else []
     c.execute("update config set value=? where key='tool_server.connections'", (json.dumps(L),))
-c.commit(); print("Nastavenia v databaze:", "zapnute" if zap else "vratene")
+c.commit(); print("Database settings:", "enabled" if zap else "reverted")
 PY
 if [ "$ZAP" != 0 ]; then install -o $U -g $U -m 644 /dev/null $HM/qwen-most/HLAVICKY; fi
-echo "Spustam Open WebUI..."; systemctl start open-webui
+echo "Starting Open WebUI..."; systemctl start open-webui
 for i in $(seq 1 60); do curl -sf -m 3 http://127.0.0.1:8080/health >/dev/null && break; sleep 2; done
-if curl -sf -m 3 http://127.0.0.1:8080/health >/dev/null; then echo "Open WebUI bezi. Hotovo."; else echo "POZOR: Open WebUI nenabehol: journalctl -u open-webui -n 50"; fi
-echo "Zalohy: $ENVF.zaloha-$TS  a  $DB.zaloha-ucty-$TS"
+if curl -sf -m 3 http://127.0.0.1:8080/health >/dev/null; then echo "Open WebUI is running. Done."; else echo "WARNING: Open WebUI did not start: journalctl -u open-webui -n 50"; fi
+echo "Backups: $ENVF.zaloha-$TS  and  $DB.zaloha-ucty-$TS"

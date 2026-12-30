@@ -1,111 +1,115 @@
-# nova-server: vlastný AI asistent na tvojom počítači
+# nova-server: your own AI assistant on your own computer
 
-Chat s modelom Qwen4-35B-A3B, ktorý beží na tvojej karte (8 GB VRAM), pracuje so súbormi a spúšťa príkazy v tvojich projektoch. Bez cloudu a bez mesačných poplatkov.
+[Slovensky](README.sk.md)
 
-*English: a self-hosted AI assistant (Open WebUI + local Qwen4-35B-A3B on an 8 GB RTX 40 card) with file and terminal tools, per-user projects and a Linux installer. The interface and docs are in Slovak. Noncommercial licence.*
+A chat with the Qwen4-35B-A3B model running on your own graphics card (8 GB VRAM). It works with your files and runs commands in your projects. No cloud and no monthly fees.
 
-## Čo to je
-Kompletný domáci AI server: webová stránka s chatom, jazykový model na tvojej vlastnej karte a nástroje, ktorými model skutočne pracuje na tvojich projektoch. Neodpovedá iba textom. Vytvorí súbor, spustí ho, prečíta chybu a opraví ju. Spája Open WebUI, motor Basalt-RTX40 a model Qwen4-35B-A3B s vlastnou lištou, nástrojmi a inštalátorom.
+> **Language note:** these docs and the installer are in English. The control panel inside the web page and some messages from the tools are still in **Slovak**.
 
-## Na čo to slúži
-- programovanie a správa vlastných projektov
-- správa domáceho servera cez terminál priamo vo webovej stránke
-- práca so súbormi, ktoré nechceš posielať do cudzej služby
-- spoločný AI server pre rodinu alebo malý tím
+## What it is
+A complete home AI server: a chat web page, a language model on your own GPU, and tools that let the model actually work on your projects. It does not only answer with text. It creates a file, runs it, reads the error and fixes it. It combines Open WebUI, the Basalt-RTX40 engine and Qwen4-35B-A3B with its own control panel, tools and installer.
 
-## Výhody
-- **Súkromie:** chaty aj súbory zostávajú na tvojom serveri. Von ide len to, čo sám použiješ: hľadanie na webe, externá AI služba alebo príkaz so zapnutou sieťou.
-- **Bez mesačných poplatkov:** za lokálny model neplatíš, platíš len elektrinu a hardvér.
-- **Bežný hardvér:** 35-miliardový model na karte s 8 GB.
-- **Robí, nielen radí:** pracuje so súbormi a príkazmi a zmeny vie vrátiť.
-- **Máš to pod kontrolou:** príkazy modelu vidíš v termináli a sieť pre ne povoľuješ ty.
-- **Viac používateľov:** každý má vlastný účet a projekty, správca ovláda celý systém.
-- **Menej vymyslených výsledkov:** detektor upozorní, keď model tvrdí úspech, ktorý sa nestal. Nezachytí všetko.
-- **Učí sa zo skúseností:** navrhuje si ponaučenia z vlastných chýb (váhy modelu sa tým nemenia).
-- **Rozšíriteľné:** ďalšie modely, video, Hermes agent a rozbor firmvéru si doplníš, keď chceš.
+## What it is for
+- programming and managing your own projects
+- administering a home server from a terminal right in the web page
+- working with files you do not want to send to a third-party service
+- a shared AI server for a family or a small team
 
-## Čo od toho nečakať
-- Je to skomprimovaný model na malej karte: veľké cloudové služby sú v náročných úlohách lepšie.
-- Jedna karta obslúži jednu požiadavku naraz, pri viacerých ľuďoch sa čaká.
-- Chce to Linux (alebo WSL2), kartu RTX 40 a trochu trpezlivosti pri inštalácii.
+## Benefits
+- **Privacy:** chats and files stay on your server. Only what you use yourself goes out: web search, an external AI service, or a command with network turned on.
+- **No monthly fees:** the local model costs nothing to use; you pay for electricity and hardware.
+- **Ordinary hardware:** a 35 billion parameter model on an 8 GB card.
+- **It does, not just advises:** it works with files and commands, and changes can be undone.
+- **You stay in control:** you see the model's commands in the terminal and you decide whether they get network access.
+- **Multiple users:** everyone has their own account and projects; the administrator manages the whole system.
+- **Fewer made-up results:** a detector warns when the model claims a success that did not happen. It does not catch everything.
+- **Learns from experience:** it proposes lessons from its own mistakes (model weights do not change).
+- **Extensible:** add more models, video, the Hermes agent and firmware analysis when you want them.
 
-## V miestnej sieti a bez internetu
-Po inštalácii beží model, chat, práca so súbormi aj terminál na tvojom počítači a z ostatných zariadení sa pripojíš cez domácu sieť. Internet treba na inštaláciu, hľadanie na webe, aktualizácie a externé AI služby. **Beh s úplne odpojeným internetom zatiaľ nie je odskúšaný.**
+## What not to expect
+- This is a compressed model on a small card: large cloud services are better at hard tasks.
+- One card serves one request at a time, so several people will wait for each other.
+- You need Linux (or WSL2), an RTX 40 card and some patience during installation.
 
-## Stav
-Systém denne beží na serveri autora (RTX 4060 8 GB, 30 GB RAM, Ubuntu 26.04). **Inštalátor je nový a na čistom počítači ešte nebol vyskúšaný.** Ak narazíš na chybu, napíš ju do Issues.
+## On your local network and without internet
+After installation the model, chat, file work and terminal all run on your computer, and other devices connect over your home network. Internet is needed for installation, web search, updates and external AI services. **Running with the internet fully disconnected has not been tested yet.**
 
-## Čo obsahuje
-- chat cez Open WebUI, model vidí aj obrázky
-- model **Qwen4 - server**: projekty, čítanie a úprava súborov, príkazy v ohrade, vrátenie zmien, hľadanie na webe
-- terminál nad políčkom na správu (príkazy modelu aj tvoje vlastné)
-- účty: hlavný správca a ďalší používatelia s vlastnými projektmi
-- prepínanie modelov, pripojenie externej AI cez API, učenie zo skúseností
-- inštalátor pre Linux a skript pre Windows (WSL2)
+## Status
+The system runs daily on the author's server (RTX 4060 8 GB, 30 GB RAM, Ubuntu 26.04). **The installer is new and has not been tried on a clean machine yet.** If you hit a problem, please open an Issue.
 
-## Na čom to beží
-| | Overené na | Potrebné |
+## What you get
+- chat through Open WebUI, the model can also see images
+- the **Qwen4 - server** model: projects, reading and editing files, sandboxed commands, undo, web search
+- a terminal above the message box for administration (the model's commands and your own)
+- accounts: a main administrator and further users with their own projects
+- model switching, external AI over API, learning from experience
+- an installer for Linux and a setup script for Windows (WSL2)
+
+## Hardware and software
+| | Tested on | Required |
 |---|---|---|
-| Karta | RTX 4060 8 GB, ovládač 595.112 | NVIDIA RTX 40 (Ada), 8 GB |
-| RAM | 30 GB | odporúčané 32 GB |
-| Disk | | 60 GB pre základ, asi 220 GB pre všetko |
-| Systém | Ubuntu 26.04 | Linux x86_64 s apt a systemd, alebo Windows 11 s WSL2 |
-| Softvér | CUDA 13.5, Open WebUI 0.14.3 (Python 3.11) | CUDA Toolkit 13, GCC 13+, CMake 3.30+, uv |
+| GPU | RTX 4060 8 GB, driver 595.112 | NVIDIA RTX 40 (Ada), 8 GB |
+| RAM | 30 GB | 32 GB recommended |
+| Disk | | 60 GB for the base system, about 220 GB for everything |
+| OS | Ubuntu 26.04 | Linux x86_64 with apt and systemd, or Windows 11 with WSL2 |
+| Software | CUDA 13.5, Open WebUI 0.14.3 (Python 3.11) | CUDA Toolkit 13, GCC 13+, CMake 3.30+, uv |
 
-Kontext modelu: 65 536 tokenov. Parametre spustenia sú v `config.example.env`.
+Model context: 65,536 tokens. Launch parameters are in `config.example.env`.
 
-## Čo sa inštaluje
-**Základ:** Open WebUI, lišta s terminálom, nástroje, učenie a model Qwen4 (Basalt). Na model a väčšie kroky sa inštalátor pýta.
+## What gets installed
+**Base:** Open WebUI, the panel with terminal, tools, learning and the Qwen4 model (Basalt). The installer asks before the model and other large steps.
 
-**Doplnky (ďalšie modely, video, Hermes, REA):** nič sa nepridá samo. Pri každom sa opýta, či ho chceš doinštalovať, Enter = nie. Neskôr ich pridáš opätovným spustením `bash install.sh`.
+**Add-ons (more models, video, Hermes, REA):** nothing is added by itself. Each one asks first, Enter = no. Add them later by running `bash install.sh` again.
 
-## Časti a veľkosti
-| Časť | Zdroj | Veľkosť |
+## Parts and sizes
+| Part | Source | Size |
 |---|---|---|
-| Basalt-RTX40 + Qwen4-35B-A3B | GitHub, Hugging Face | 25,5 GB |
-| llama.cpp + 7 modelov + Qwen4 GGUF | GitHub, Hugging Face (`komponenty/modely.txt`) | 5–31 GB na model, spolu asi 110 GB |
-| Video Wan 2.2 (ComfyUI) | GitHub, Hugging Face, PyTorch | asi 49 GB |
+| Basalt-RTX40 + Qwen4-35B-A3B | GitHub, Hugging Face | 25.5 GB |
+| llama.cpp + 7 models + Qwen4 GGUF | GitHub, Hugging Face (`komponenty/modely.txt`) | 5–31 GB per model, about 110 GB total |
+| Wan 2.2 video (ComfyUI) | GitHub, Hugging Face, PyTorch | about 49 GB |
 | Hermes agent | NousResearch/hermes-agent | |
-| REA, Ghidra, rozbaľovanie firmvéru | psyb0t, morluto, NSA, onekey-sec | asi 3 GB |
+| REA, Ghidra, firmware unpacking | psyb0t, morluto, NSA, onekey-sec | about 3 GB |
 | Open WebUI 0.14.3 | PyPI | |
 
-Všetko spolu potrebuje **asi 220 GB** voľného miesta. Keď sa niečo nedá stiahnuť alebo nesedí odtlačok, inštalátor si **vypýta odkaz** (Enter = preskočiť). Pri CUDA si ho pýta vždy, keď chýba. Môžeš pridať aj vlastný `.gguf` model z odkazu.
+If something cannot be downloaded or its checksum differs, the installer **asks you for a link** (Enter = skip). It always asks for one when CUDA is missing. You can also add your own `.gguf` model from a link.
 
-## Inštalácia
-Postup pre Linux je v [INSTALL.md](INSTALL.md), pre Windows (WSL2, neodskúšané) v [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
+## Installation
+Linux: [INSTALL.md](INSTALL.md). Windows (WSL2, untested): [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
 ```bash
-git clone <adresa tohto repozitára> nova-server && cd nova-server
-bash install.sh --nanecisto   # ukáže, čo urobí, nič nezmení
+git clone https://github.com/roppikevo/nova-server.git
+cd nova-server
+bash install.sh --dry-run   # shows what it would do, changes nothing
 bash install.sh
-# v prehliadači vytvor prvý účet (hlavný správca), potom:
+# create the first account (main administrator) in the browser, then:
 bash dokonci.sh
 ```
-Inštalátor si pred stiahnutím Basaltu, modelu, Open WebUI a pred vytvorením modelu s nástrojmi vypýta potvrdenie.
+The installer asks for confirmation before downloading Basalt, the model and Open WebUI, and before creating the model that has tools.
 
-## Bezpečnosť, prečítaj pred zapnutím
-- **Správca má v termináli plný shell** používateľa, pod ktorým bežia služby. Účet správcu daj len sebe.
-- Model je **upravený bez zábran** a má nástroje na súbory a príkazy.
-- Server nevystavuj do internetu. Používaj domácu sieť alebo VPN (beží bez HTTPS).
-- Registrácia (`NOVA_SIGNUP`) a sieť pre bežné účty (`NOVA_USERS_NETWORK`) sú predvolene vypnuté.
+## Security, read before enabling
+- **The administrator has a full shell** in the terminal, as the user the services run under. Keep the administrator account to yourself.
+- The model has its **safety restrictions removed** and has tools for files and commands.
+- Do not expose the server to the internet. Use your home network or a VPN (it runs without HTTPS).
+- Sign-up (`NOVA_SIGNUP`) and network access for regular accounts (`NOVA_USERS_NETWORK`) are off by default.
 
-## Čo balík neobsahuje
-Žiadne kľúče (vytvoria sa nové), účty, chaty, projekty ani dáta. Ani váhy modelu a cudzí softvér, tie sa sťahujú pri inštalácii.
+## What the package does not contain
+No keys (new ones are generated), accounts, chats, projects or data. No model weights or third-party software either; they are downloaded during installation.
 
-## Čo je overené a čo nie
-Overené pri zostavení balíka (bez grafickej karty):
-- syntax skriptov a `install.sh --nanecisto`
-- s Open WebUI 0.14.3: prvý správca, pripojenie nástrojov a modelu `Qwen4 - server`, účty
-- služby stavu a nástrojov, vytvorenie projektu, zápis súboru, príkaz v ohrade
+## What is verified and what is not
+Verified while building the package (without a GPU):
+- script syntax and the installer's dry run
+- with Open WebUI 0.14.3: first administrator, connecting the tools and the `Qwen4 - server` model, accounts
+- status and tool services, creating a project, writing a file, running a sandboxed command
 
-**Neoverené:** skutočná inštalácia na čistom počítači, zostavenie Basaltu a llama.cpp, stiahnutie a spustenie modelov, video, Hermes, REA s Ghidrou, štart po reštarte.
-Oproti pôvodnému serveru chýba jeho malá lokálna úprava v Hermesovi (vypnuté skracovanie kontextu na pozadí) a vypnutá funkcia „AI Model Switcher“.
+**Not verified:** a real installation on a clean machine, building Basalt and llama.cpp, downloading and running the models, video, Hermes, REA with Ghidra, start after reboot.
+Compared with the original server, a small local change in Hermes (background context compression turned off) and the disabled "AI Model Switcher" function are not included.
 
-## Známe nedostatky
-- Model `Qwen4-35B-A3B` bez prípony nástroje sám nedostane; použi `Qwen4 - server`.
-- Nový účet začína bez projektu: napíš modelu „vytvor projekt moj-projekt“.
-- Modely, ktoré pri inštalácii preskočíš, v prepínači nebudú.
+## Known limitations
+- The control panel is in Slovak.
+- The plain `Qwen4-35B-A3B` model does not get the tools by itself; use `Qwen4 - server`.
+- A new account starts without a project: tell the model "create project my-project".
+- Models you skip during installation do not appear in the switcher.
 
-## Licencie
-Tento repozitár: **PolyForm Noncommercial 1.0.0** (súbor `LICENSE`). Skúšať, študovať, upravovať a šíriť na nekomerčné účely môže každý; komerčné použitie len s predchádzajúcim písomným súhlasom tvorcu (kontakt cez GitHub issue).
+## Licence
+This repository: **PolyForm Noncommercial 1.0.0** (file `LICENSE`). Anyone may try, study, modify and share it for noncommercial purposes; commercial use needs the author's written permission first (contact via a GitHub issue).
 
-Cudzie časti majú vlastné licencie a táto ich nemení: Basalt-RTX40 (MIT), llama.cpp (MIT), Open WebUI (vlastná licencia), ComfyUI (GPL-3.0), Hermes (MIT), Ghidra (Apache-2.0) a modely podľa svojich kariet.
+Third-party parts keep their own licences: Basalt-RTX40 (MIT), llama.cpp (MIT), Open WebUI (its own licence), ComfyUI (GPL-3.0), Hermes (MIT), Ghidra (Apache-2.0), and models according to their model cards.

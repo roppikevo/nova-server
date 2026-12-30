@@ -1,5 +1,5 @@
 [Unit]
-Description=Samoucenie aktivneho jadra (dozorca, rezim navrh)
+Description=Self-learning of the active model (supervisor, suggest mode)
 [Service]
 Type=simple
 ExecStart=/usr/bin/python3 %h/samoucenie/dozorca.py

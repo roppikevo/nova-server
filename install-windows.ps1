@@ -1,87 +1,87 @@
-# nova-server na Windows: pripravi WSL2 + Ubuntu. Samotny system sa potom instaluje v Ubuntu cez install.sh.
-# Spusti v PowerShelli ako spravca (zo svojho uctu):
+# nova-server on Windows: prepares WSL2 + Ubuntu. The system itself is then installed inside Ubuntu with install.sh.
+# Run in PowerShell as administrator (from your own account):
 #   powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
-# Kazdy krok sa najprv opyta. Enter = nie.
+# Every step asks first. Enter = no.
 $ErrorActionPreference = "Stop"
 $env:WSL_UTF8 = "1"
 $Distro = "Ubuntu-26.04"
 $WslVM = "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}"
 
-function Ano($otazka) { (Read-Host "$otazka [a/N]") -match "^[aAyY]" }
+function Ano($otazka) { (Read-Host "$otazka [y/N]") -match "^[yYaA]" }
 function Krok($t) { Write-Host ""; Write-Host "=== $t" }
 
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if (-not $admin) { Write-Host "Spusti PowerShell ako spravca."; exit 1 }
+if (-not $admin) { Write-Host "Run PowerShell as administrator."; exit 1 }
 $build = [Environment]::OSVersion.Version.Build
 
-Krok "1/5 Kontrola pocitaca"
+Krok "1/5 Checking the computer"
 if (-not (Get-Command nvidia-smi -ErrorAction SilentlyContinue)) {
-    Write-Host "Chyba ovladac NVIDIA. Nainstaluj ho vo Windows z https://www.nvidia.com/drivers a spusti znova."
+    Write-Host "NVIDIA driver is missing. Install it in Windows from https://www.nvidia.com/drivers and run again."
     exit 1
 }
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 $ram = [int][math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
 Write-Host "RAM: $ram GB, Windows build: $build"
-if ($ram -lt 32) { Write-Host "POZOR: pre Windows aj model je odporucanych aspon 32 GB RAM." }
-if ($build -lt 22621) { Write-Host "POZOR: bez Windows 11 22H2 pojde stranka iba na tomto pocitaci, nie z domacej siete." }
+if ($ram -lt 32) { Write-Host "WARNING: at least 32 GB RAM is recommended for Windows plus the model." }
+if ($build -lt 22621) { Write-Host "WARNING: without Windows 11 22H2 the page works only on this computer, not from the home network." }
 
-Krok "2/5 WSL a $Distro"
+Krok "2/5 WSL and $Distro"
 wsl --status *> $null
 if ($LASTEXITCODE -ne 0) {
-    if (-not (Ano "WSL nie je zapnute. Nainstalovat?")) { exit 1 }
+    if (-not (Ano "WSL is not enabled. Install it?")) { exit 1 }
     wsl --install --no-distribution
-    Write-Host "Restartuj pocitac a spusti tento skript znova."
+    Write-Host "Restart the computer and run this script again."
     exit 0
 }
 $mam = @(wsl --list --quiet) -contains $Distro
-if ($mam) { Write-Host "$Distro uz existuje." }
+if ($mam) { Write-Host "$Distro already exists." }
 else {
-    if (-not (Ano "Nainstalovat $Distro (WSL2)?")) { exit 1 }
+    if (-not (Ano "Install $Distro (WSL2)?")) { exit 1 }
     wsl --update
-    $kam = Read-Host "Priecinok pre disk Ubuntu, treba 60 az 220 GB (napr. D:\WSL\nova), Enter = disk C:"
-    Write-Host "Po instalacii si v Ubuntu zvol meno a heslo, potom napis: exit"
+    $kam = Read-Host "Folder for the Ubuntu disk, needs 60 to 220 GB (e.g. D:\WSL\nova), Enter = drive C:"
+    Write-Host "After installation choose a user name and password in Ubuntu, then type: exit"
     if ($kam) { wsl --install $Distro --location $kam } else { wsl --install $Distro }
     if (@(wsl --list --quiet) -notcontains $Distro) {
-        Write-Host "Instalacia $Distro zlyhala. Pozri 'wsl --list --online' alebo restartuj a skus znova."
+        Write-Host "Installing $Distro failed. Check 'wsl --list --online' or restart and try again."
         exit 1
     }
 }
 
-Krok "3/5 Pamat a siet WSL (.wslconfig)"
+Krok "3/5 WSL memory and network (.wslconfig)"
 $cfg = Join-Path $env:USERPROFILE ".wslconfig"
 $mem = [math]::Max(8, $ram - 4)
 $riadky = @("[wsl2]", "memory=${mem}GB")
 if ($build -ge 22621) { $riadky += "networkingMode=mirrored" }
 if (Test-Path $cfg) {
-    Write-Host "$cfg uz existuje, nemenim ho. Skontroluj, ze obsahuje:"
+    Write-Host "$cfg already exists, leaving it unchanged. Check that it contains:"
     $riadky | ForEach-Object { Write-Host "  $_" }
-} elseif (Ano "Vytvorit $cfg (pamat ${mem} GB, pristup zo siete)?") {
+} elseif (Ano "Create $cfg (memory ${mem} GB, network access)?") {
     Set-Content -Path $cfg -Value $riadky -Encoding ascii
     wsl --shutdown
 }
 
-Krok "4/5 Firewall (porty 8080 a 18093, iba sukromna siet)"
+Krok "4/5 Firewall (ports 8080 and 18093, private network only)"
 if ($build -ge 22621) {
-    if (Get-NetFirewallHyperVRule -Name "nova-server" -ErrorAction SilentlyContinue) { Write-Host "Pravidlo uz existuje." }
-    elseif (Ano "Povolit pristup k stranke z ostatnych zariadeni v domacej sieti?") {
+    if (Get-NetFirewallHyperVRule -Name "nova-server" -ErrorAction SilentlyContinue) { Write-Host "The rule already exists." }
+    elseif (Ano "Allow other devices on your home network to open the page?") {
         New-NetFirewallHyperVRule -Name "nova-server" -DisplayName "nova-server" -Direction Inbound -VMCreatorId $WslVM -Protocol TCP -LocalPorts 8080,18093 -Profiles Private -Action Allow | Out-Null
-        Write-Host "Hotovo. Siet vo Windows musi byt nastavena ako Sukromna."
+        Write-Host "Done. The Windows network must be set to Private."
     }
-} else { Write-Host "Preskocene (starsi Windows)." }
+} else { Write-Host "Skipped (older Windows)." }
 
-Krok "5/5 Spustanie po prihlaseni do Windows"
-if (Ano "Drzat server zapnuty (uloha, ktora po prihlaseni spusti WSL a necha ho bezat)?") {
+Krok "5/5 Start after signing in to Windows"
+if (Ano "Keep the server running (a task that starts WSL at sign-in and keeps it alive)?") {
     $a = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless wsl.exe -d $Distro --exec sleep infinity"
     $t = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
     $s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
     Register-ScheduledTask -TaskName "nova-server" -Action $a -Trigger $t -Settings $s -Force | Out-Null
     Start-ScheduledTask -TaskName "nova-server"
-    Write-Host "Hotovo. Server bezi, kym si prihlaseny a pocitac nespi."
+    Write-Host "Done. The server runs while you are signed in and the computer is awake."
 }
 
 Write-Host ""
-Write-Host "Teraz otvor Ubuntu:  wsl -d $Distro"
-Write-Host "A v nom:"
+Write-Host "Now open Ubuntu:  wsl -d $Distro"
+Write-Host "Then inside it:"
 Write-Host "  cd ~"
 Write-Host "  sudo apt update && sudo apt install -y git curl"
 Write-Host "  git clone https://github.com/roppikevo/nova-server.git"

@@ -1,5 +1,5 @@
 [Unit]
-Description=Most: nastroje na pracu v projektoch pre Open WebUI (127.0.0.1:18094)
+Description=Most: project tools for Open WebUI (127.0.0.1:18094)
 [Service]
 ExecStart=/usr/bin/python3 -I %h/qwen-most/most.py sluzba
 Restart=always
