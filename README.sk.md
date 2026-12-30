@@ -47,7 +47,7 @@ Kompletný domáci AI server: webová stránka s chatom, jazykový model na tvoj
 - **Viac používateľov:** každý má vlastný účet a projekty, správca ovláda celý systém.
 - **Menej vymyslených výsledkov:** detektor upozorní, keď model tvrdí úspech, ktorý sa nestal. Nezachytí všetko.
 - **Učí sa zo skúseností:** navrhuje si ponaučenia z vlastných chýb (váhy modelu sa tým nemenia).
-- **Rozšíriteľné:** ďalšie modely, video, Hermes agent a rozbor firmvéru si doplníš, keď chceš.
+- **Rozšíriteľné:** Hermes agenta a rozbor firmvéru si doplníš, keď chceš.
 
 ## Čo od toho nečakať
 - Je to skomprimovaný model na malej karte: veľké cloudové služby sú v náročných úlohách lepšie.
@@ -65,7 +65,7 @@ Systém denne beží na serveri autora (RTX 4060 8 GB, 30 GB RAM, Ubuntu 26.04).
 - model **Qwen4 - server**: projekty, čítanie a úprava súborov, príkazy v ohrade, vrátenie zmien, hľadanie na webe
 - terminál nad políčkom na správu (príkazy modelu aj tvoje vlastné)
 - účty: hlavný správca a ďalší používatelia s vlastnými projektmi
-- prepínanie modelov, pripojenie externej AI cez API, učenie zo skúseností
+- pripojenie externej AI cez API, učenie zo skúseností
 - inštalátor pre Linux a skript pre Windows (WSL2)
 
 ## Na čom to beží
@@ -73,7 +73,7 @@ Systém denne beží na serveri autora (RTX 4060 8 GB, 30 GB RAM, Ubuntu 26.04).
 |---|---|---|
 | Karta | RTX 4060 8 GB, ovládač 595.112 | NVIDIA RTX 40 (Ada), 8 GB |
 | RAM | 30 GB | odporúčané 32 GB |
-| Disk | | 60 GB pre základ, asi 220 GB pre všetko |
+| Disk | | 60 GB pre základ, Hermes a REA pridajú pár GB |
 | Systém | Ubuntu 26.04 | Linux x86_64 s apt a systemd, alebo Windows 11 s WSL2 |
 | Softvér | CUDA 13.5, Open WebUI 0.14.3 (Python 3.11) | CUDA Toolkit 13, GCC 13+, CMake 3.30+, uv |
 
@@ -82,19 +82,19 @@ Kontext modelu: 65 536 tokenov. Parametre spustenia sú v `config.example.env`.
 ## Čo sa inštaluje
 **Základ:** Open WebUI, lišta s terminálom, nástroje, učenie a model Qwen4 (Basalt). Na model a väčšie kroky sa inštalátor pýta.
 
-**Doplnky (ďalšie modely, video, Hermes, REA):** nič sa nepridá samo. Pri každom sa opýta, či ho chceš doinštalovať, Enter = nie. Neskôr ich pridáš opätovným spustením `bash install.sh`.
+**Doplnky (Hermes, REA):** nič sa nepridá samo. Pri každom sa opýta, či ho chceš doinštalovať, Enter = nie. Neskôr ich pridáš opätovným spustením `bash install.sh`.
+
+**Jeden model:** inštalátor nainštaluje len Qwen4-35B-A3B.
 
 ## Časti a veľkosti
 | Časť | Zdroj | Veľkosť |
 |---|---|---|
 | Basalt-RTX40 + Qwen4-35B-A3B | GitHub, Hugging Face | 25,5 GB |
-| llama.cpp + 7 modelov + Qwen4 GGUF | GitHub, Hugging Face (`komponenty/modely.txt`) | 5–31 GB na model, spolu asi 110 GB |
-| Video Wan 2.2 (ComfyUI) | GitHub, Hugging Face, PyTorch | asi 49 GB |
 | Hermes agent | NousResearch/hermes-agent | |
 | REA, Ghidra, rozbaľovanie firmvéru | psyb0t, morluto, NSA, onekey-sec | asi 3 GB |
 | Open WebUI 0.14.3 | PyPI | |
 
-Všetko spolu potrebuje **asi 220 GB** voľného miesta. Keď sa niečo nedá stiahnuť alebo nesedí odtlačok, inštalátor si **vypýta odkaz** (Enter = preskočiť). Pri CUDA si ho pýta vždy, keď chýba. Môžeš pridať aj vlastný `.gguf` model z odkazu.
+Keď sa niečo nedá stiahnuť alebo nesedí odtlačok, inštalátor si **vypýta odkaz** (Enter = preskočiť). Pri CUDA si ho pýta vždy, keď chýba.
 
 ## Inštalácia
 Postup pre Linux je v [INSTALL.md](INSTALL.md), pre Windows (WSL2, neodskúšané) v [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
@@ -122,15 +122,14 @@ Overené pri zostavení balíka (bez grafickej karty):
 - s Open WebUI 0.14.3: prvý správca, pripojenie nástrojov a modelu `Qwen4 - server`, účty
 - služby stavu a nástrojov, vytvorenie projektu, zápis súboru, príkaz v ohrade
 
-**Neoverené:** skutočná inštalácia na čistom počítači, zostavenie Basaltu a llama.cpp, stiahnutie a spustenie modelov, video, Hermes, REA s Ghidrou, štart po reštarte.
+**Neoverené:** skutočná inštalácia na čistom počítači, zostavenie Basaltu, stiahnutie a spustenie modelu, Hermes, REA s Ghidrou, štart po reštarte.
 Oproti pôvodnému serveru chýba jeho malá lokálna úprava v Hermesovi (vypnuté skracovanie kontextu na pozadí) a vypnutá funkcia „AI Model Switcher“.
 
 ## Známe nedostatky
 - Model `Qwen4-35B-A3B` bez prípony nástroje sám nedostane; použi `Qwen4 - server`.
 - Nový účet začína bez projektu: napíš modelu „vytvor projekt moj-projekt“.
-- Modely, ktoré pri inštalácii preskočíš, v prepínači nebudú.
 
 ## Licencie
 Tento repozitár: **PolyForm Noncommercial 1.0.0** (súbor `LICENSE`). Skúšať, študovať, upravovať a šíriť na nekomerčné účely môže každý; komerčné použitie len s predchádzajúcim písomným súhlasom tvorcu (kontakt cez GitHub issue).
 
-Cudzie časti majú vlastné licencie a táto ich nemení: Basalt-RTX40 (MIT), llama.cpp (MIT), Open WebUI (vlastná licencia), ComfyUI (GPL-3.0), Hermes (MIT), Ghidra (Apache-2.0) a modely podľa svojich kariet.
+Cudzie časti majú vlastné licencie a táto ich nemení: Basalt-RTX40 (MIT), Open WebUI (vlastná licencia), Hermes (MIT), Ghidra (Apache-2.0) a model podľa svojej karty.

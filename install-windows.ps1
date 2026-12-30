@@ -38,7 +38,7 @@ if ($mam) { Write-Host "$Distro already exists." }
 else {
     if (-not (Ano "Install $Distro (WSL2)?")) { exit 1 }
     wsl --update
-    $kam = Read-Host "Folder for the Ubuntu disk, needs 60 to 220 GB (e.g. D:\WSL\nova), Enter = drive C:"
+    $kam = Read-Host "Folder for the Ubuntu disk, needs at least 60 GB (e.g. D:\WSL\nova), Enter = drive C:"
     Write-Host "After installation choose a user name and password in Ubuntu, then type: exit"
     if ($kam) { wsl --install $Distro --location $kam } else { wsl --install $Distro }
     if (@(wsl --list --quiet) -notcontains $Distro) {

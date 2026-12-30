@@ -5,7 +5,7 @@ Tested versions: Ubuntu 26.04, RTX 4060 8 GB, 30 GB RAM, CUDA 13.5. **The instal
 ## You need
 - Linux x86_64 with `apt` and `systemd`, a user with `sudo`
 - an NVIDIA RTX 40 card with 8 GB, 32 GB RAM recommended
-- at least 60 GB free in `/opt` (about 220 GB with all add-ons)
+- at least 60 GB free in `/opt`
 - internet during installation
 
 ## 1. Prepare the system

@@ -5,7 +5,7 @@ The system is built for Linux; on Windows it runs in Ubuntu inside WSL2. **This 
 ## You need
 - Windows 11 22H2 or newer (on Windows 10 the page works only on the same computer)
 - an NVIDIA RTX 40 card with 8 GB and a current driver **in Windows**
-- at least 32 GB RAM and 60 GB free space (about 220 GB with all add-ons)
+- at least 32 GB RAM and 60 GB free space
 
 ## 1. Prepare WSL
 1. Open `install-windows.ps1` on the project page and use **Download raw file**.

@@ -47,7 +47,7 @@ A complete home AI server: a chat web page, a language model on your own GPU, an
 - **Multiple users:** everyone has their own account and projects; the administrator manages the whole system.
 - **Fewer made-up results:** a detector warns when the model claims a success that did not happen. It does not catch everything.
 - **Learns from experience:** it proposes lessons from its own mistakes (model weights do not change).
-- **Extensible:** add more models, video, the Hermes agent and firmware analysis when you want them.
+- **Extensible:** add the Hermes agent and firmware analysis when you want them.
 
 ## What not to expect
 - This is a compressed model on a small card: large cloud services are better at hard tasks.
@@ -65,7 +65,7 @@ The system runs daily on the author's server (RTX 4060 8 GB, 30 GB RAM, Ubuntu 2
 - the **Qwen4 - server** model: projects, reading and editing files, sandboxed commands, undo, web search
 - a terminal above the message box for administration (the model's commands and your own)
 - accounts: a main administrator and further users with their own projects
-- model switching, external AI over API, learning from experience
+- external AI over API, learning from experience
 - an installer for Linux and a setup script for Windows (WSL2)
 
 ## Hardware and software
@@ -73,7 +73,7 @@ The system runs daily on the author's server (RTX 4060 8 GB, 30 GB RAM, Ubuntu 2
 |---|---|---|
 | GPU | RTX 4060 8 GB, driver 595.112 | NVIDIA RTX 40 (Ada), 8 GB |
 | RAM | 30 GB | 32 GB recommended |
-| Disk | | 60 GB for the base system, about 220 GB for everything |
+| Disk | | 60 GB for the base system, Hermes and REA add a few GB |
 | OS | Ubuntu 26.04 | Linux x86_64 with apt and systemd, or Windows 11 with WSL2 |
 | Software | CUDA 13.5, Open WebUI 0.14.3 (Python 3.11) | CUDA Toolkit 13, GCC 13+, CMake 3.30+, uv |
 
@@ -82,19 +82,19 @@ Model context: 65,536 tokens. Launch parameters are in `config.example.env`.
 ## What gets installed
 **Base:** Open WebUI, the panel with terminal, tools, learning and the Qwen4 model (Basalt). The installer asks before the model and other large steps.
 
-**Add-ons (more models, video, Hermes, REA):** nothing is added by itself. Each one asks first, Enter = no. Add them later by running `bash install.sh` again.
+**Add-ons (Hermes, REA):** nothing is added by itself. Each one asks first, Enter = no. Add them later by running `bash install.sh` again.
+
+**One model:** the installer installs only Qwen4-35B-A3B.
 
 ## Parts and sizes
 | Part | Source | Size |
 |---|---|---|
 | Basalt-RTX40 + Qwen4-35B-A3B | GitHub, Hugging Face | 25.5 GB |
-| llama.cpp + 7 models + Qwen4 GGUF | GitHub, Hugging Face (`komponenty/modely.txt`) | 5–31 GB per model, about 110 GB total |
-| Wan 2.2 video (ComfyUI) | GitHub, Hugging Face, PyTorch | about 49 GB |
 | Hermes agent | NousResearch/hermes-agent | |
 | REA, Ghidra, firmware unpacking | psyb0t, morluto, NSA, onekey-sec | about 3 GB |
 | Open WebUI 0.14.3 | PyPI | |
 
-If something cannot be downloaded or its checksum differs, the installer **asks you for a link** (Enter = skip). It always asks for one when CUDA is missing. You can also add your own `.gguf` model from a link.
+If something cannot be downloaded or its checksum differs, the installer **asks you for a link** (Enter = skip). It always asks for one when CUDA is missing.
 
 ## Installation
 Linux: [INSTALL.md](INSTALL.md). Windows (WSL2, untested): [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
@@ -123,7 +123,7 @@ Verified while building the package (without a GPU):
 - with Open WebUI 0.14.3: first administrator, connecting the tools and the `Qwen4 - server` model, accounts
 - status and tool services, creating a project, writing a file, running a sandboxed command
 
-**Not verified:** a real installation on a clean machine, building Basalt and llama.cpp, downloading and running the models, video, Hermes, REA with Ghidra, start after reboot.
+**Not verified:** a real installation on a clean machine, building Basalt, downloading and running the model, Hermes, REA with Ghidra, start after reboot.
 Compared with the original server, a small local change in Hermes (background context compression turned off) and the disabled "AI Model Switcher" function are not included.
 
 ## Known limitations
@@ -131,9 +131,8 @@ Compared with the original server, a small local change in Hermes (background co
 - The English panel was checked in a test browser with simulated data, not yet on a live installation.
 - The plain `Qwen4-35B-A3B` model does not get the tools by itself; use `Qwen4 - server`.
 - A new account starts without a project: tell the model "create project my-project".
-- Models you skip during installation do not appear in the switcher.
 
 ## Licence
 This repository: **PolyForm Noncommercial 1.0.0** (file `LICENSE`). Anyone may try, study, modify and share it for noncommercial purposes; commercial use needs the author's written permission first (contact via a GitHub issue).
 
-Third-party parts keep their own licences: Basalt-RTX40 (MIT), llama.cpp (MIT), Open WebUI (its own licence), ComfyUI (GPL-3.0), Hermes (MIT), Ghidra (Apache-2.0), and models according to their model cards.
+Third-party parts keep their own licences: Basalt-RTX40 (MIT), Open WebUI (its own licence), Hermes (MIT), Ghidra (Apache-2.0), and the model according to its model card.

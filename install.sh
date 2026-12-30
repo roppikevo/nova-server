@@ -112,8 +112,6 @@ if [ $DRY = 1 ] || [ -d /opt/ai/open-webui/venv ]; then run sudo bash "$HOME/bas
 
 krok "Add-ons - none are needed for the base system; each one asks first, Enter = no"
 [ -e "$HOME/basalt-rtx40-viac" ] || run ln -s "$HOME/basalt-rtx40" "$HOME/basalt-rtx40-viac"
-DRY=$DRY NOVA_CUDA=$CUDA bash komponenty/modely.sh || echo "  The models step did not finish, run again."
-DRY=$DRY bash komponenty/video.sh || echo "  Video was not fully installed."
 DRY=$DRY bash komponenty/hermes.sh || echo "  Hermes was not fully installed."
 if ano "Install REA (program and firmware analysis: Ghidra, Java, Node; about 3 GB)?"; then
   run sudo apt-get install -y unzip openssl
