@@ -49,10 +49,10 @@ class Prepinac:
     def cakaj(s, f, popis, limit=LIMIT):
         t = time.time()
         while time.time() - t < limit:
-            if s.ciel and s.v_zmene != s.volba and s.vybrany != s.ciel: raise Ine("Vybrany bol iny model")
+            if s.ciel and s.v_zmene != s.volba and s.vybrany != s.ciel: raise Ine("Another model was selected")
             if f(): return
             time.sleep(1)
-        raise Chyba(popis + " trvalo pridlho")
+        raise Chyba(popis + " took too long")
     def uvolni_llama(s, okrem=None):
         t = [0]
         def hotovo():
@@ -63,7 +63,7 @@ class Prepinac:
                     try: js(LLAMA + "/models/unload", {"model": m}, t=30)
                     except (urllib.error.HTTPError, TimeoutError): pass
             return not zle
-        s.cakaj(hotovo, "Vypnutie modelu", 90)
+        s.cakaj(hotovo, "Stopping the model", 90)
     def vypni_basalt(s):
         """Vypne Basalt a pocka, kym naozaj skonci. Pocas nacitavania na SIGTERM nereaguje, preto po chvili SIGKILL (model len cita)."""
         if not basalt_proces(): return
@@ -71,7 +71,7 @@ class Prepinac:
         subprocess.run(["pkill", signal, "-u", u, "-f", VZOR], capture_output=True)
         while basalt_proces():
             if time.time() - t > 12: subprocess.run(["pkill", "-KILL", "-u", u, "-f", VZOR], capture_output=True)
-            if time.time() - t > 40: raise Chyba("Basalt sa nepodarilo vypnut")
+            if time.time() - t > 40: raise Chyba("Could not stop Basalt")
             time.sleep(0.5)
         time.sleep(1)
     def zapni_novy(s, m):
@@ -80,15 +80,15 @@ class Prepinac:
         for p in nove.prikazy(m, v):
             nove.vypni(); nove.spusti(m, p); time.sleep(1)
             def hotovo(): return nove.stav()[1] == "loaded" or not nove.bezi()
-            try: s.cakaj(hotovo, "Nacitanie " + m, 900)
+            try: s.cakaj(hotovo, "Loading " + m, 900)
             except Chyba: nove.vypni(); raise
             if nove.stav()[1] == "loaded": return
-            preco, malo = nove.dovod(); zapis("novy model", m, "sa nespustil:", preco)
+            preco, malo = nove.dovod(); zapis("new model", m, "did not start:", preco)
             if not malo: break
-        if malo: nove.nezmesti_sa(m, v, preco); raise Chyba("Model %s sa nezmestí na grafickú kartu, vyber iný. (%s)" % (m, preco))
-        raise Chyba("Model %s sa nepodarilo spustiť: %s" % (m, preco or "motor skončil bez vysvetlenia"))
+        if malo: nove.nezmesti_sa(m, v, preco); raise Chyba("Model %s does not fit on the GPU, choose another. (%s)" % (m, preco))
+        raise Chyba("Model %s could not be started: %s" % (m, preco or "the engine exited without explanation"))
     def zmen(s, m):
-        t = s.zaciatok = time.time(); zapis("pripajam", m); novy = je_novy(m)
+        t = s.zaciatok = time.time(); zapis("connecting", m); novy = je_novy(m)
         if novy: s.vypni_basalt(); s.uvolni_llama(); s.zapni_novy(m)
         else: nove.vypni()
         if novy: pass
@@ -98,22 +98,22 @@ class Prepinac:
             time.sleep(1)
             def hotovo():
                 b = basalt()
-                if b == "unloaded": raise Chyba("Basalt sa nespustil, pozri ~/nova-agent/basalt40/server.log")
+                if b == "unloaded": raise Chyba("Basalt did not start, see ~/nova-agent/basalt40/server.log")
                 return b == "loaded"
-            s.cakaj(hotovo, "Nacitanie Qwen4")
+            s.cakaj(hotovo, "Loading Qwen4")
         else:
             l = llama()
-            if l is None: raise Chyba("llama-server neodpoveda")
-            if m not in l: raise Chyba("Model %s na serveri nie je" % m)
+            if l is None: raise Chyba("llama-server is not responding")
+            if m not in l: raise Chyba("Model %s is not on the server" % m)
             s.vypni_basalt(); s.uvolni_llama(okrem=m)
             if llama().get(m, ("",))[0] == "unloaded": js(LLAMA + "/models/load", {"model": m}, t=30)
             time.sleep(1)
             def hotovo():
                 v, zle = (llama() or {}).get(m, ("loading", False))
-                if v == "unloaded" and (zle or time.time() - t > 30): raise Chyba("Model %s sa nepodarilo nacitat" % m)
+                if v == "unloaded" and (zle or time.time() - t > 30): raise Chyba("Model %s could not be loaded" % m)
                 return v == "loaded"
-            s.cakaj(hotovo, "Nacitanie " + m)
-        dt = time.time() - t; zapis("pripojeny", m, "za %.0f s" % dt)
+            s.cakaj(hotovo, "Loading " + m)
+        dt = time.time() - t; zapis("connected", m, "in %.0f s" % dt)
         if dt > 8:
             CASY[m] = round(dt)
             try: json.dump(CASY, open(CASYF, "w"))
@@ -125,17 +125,17 @@ class Prepinac:
             while True:
                 if volba is not None and volba != s.volba: return False      # medzitym bol vybraty iny model
                 if s.ziada == m and (time.time() - t > 900 or (volba is None and zaciatok != s.volba and s.vybrany != m)): s.ziada = None
-                if volba is None and zaciatok != s.volba and s.vybrany != m: raise Ine("Medzitym bol vybrany model %s" % s.vybrany)
-                if time.time() - t > 900: raise Chyba("Predosly model stale odpoveda")
+                if volba is None and zaciatok != s.volba and s.vybrany != m: raise Ine("Model %s was selected meanwhile" % s.vybrany)
+                if time.time() - t > 900: raise Chyba("The previous model is still answering")
                 if s.meni: s.ziada = s.ziada or m; s.c.wait(2); continue
                 if s.aktivny == m and nacitany(m): s.ziada = None; s.bezi += 1; return True
                 if s.bezi: s.ziada = m; s.c.wait(2); continue
                 s.meni = True; s.ciel = m; s.ziada = None; s.chyba = None; s.v_zmene = s.volba; break
         ok = False
         try: s.zmen(m); ok = True
-        except Ine: zapis("zrusene pripajanie", m, "- vybrany", s.vybrany); raise
+        except Ine: zapis("connection cancelled", m, "- selected", s.vybrany); raise
         except Exception as e:
-            s.chyba = str(e) if isinstance(e, Chyba) else "Prepnutie zlyhalo: %s" % e; zapis("CHYBA", s.chyba); raise Chyba(s.chyba)
+            s.chyba = str(e) if isinstance(e, Chyba) else "Switching failed: %s" % e; zapis("ERROR", s.chyba); raise Chyba(s.chyba)
         finally:
             with s.c: s.meni = False; s.ciel = None; s.aktivny = m if ok else None; s.bezi += ok; s.c.notify_all()
         return True
@@ -146,7 +146,7 @@ class Prepinac:
             s.volba += 1; v = s.volba; s.vybrany = m; s.ziada = m if s.aktivny != m else None
             for so, (mm, znak) in list(s.spojenia.items()):   # vyber pouzivatela ma prednost: rozpisana odpoved ineho modelu sa prerusi
                 if mm != m:
-                    znak.set(); zapis("prerusujem odpoved", mm)
+                    znak.set(); zapis("interrupting the answer of", mm)
                     try: so.shutdown(socket.SHUT_RDWR)
                     except OSError: pass
             s.c.notify_all()
@@ -169,10 +169,10 @@ class Prepinac:
                 with s.c:
                     if s.meni or s.bezi: continue
                     s.meni = True; s.ciel = ine[0]; s.v_zmene = s.volba
-                try: zapis("model", ine[0], "nacitany mimo prepinaca, vypinam Basalt"); s.vypni_basalt(); nove.vypni()
+                try: zapis("model", ine[0], "loaded outside the switcher, stopping Basalt"); s.vypni_basalt(); nove.vypni()
                 finally:
                     with s.c: s.meni = False; s.ciel = None; s.aktivny = ine[0]; s.c.notify_all()
-            except Exception as e: zapis("strazca", e)
+            except Exception as e: zapis("watcher", e)
 
 def je_uloha(d):
     """Pomocne ulohy Open WebUI (nazov rozhovoru, znacky) nesmu prepinat model."""
@@ -220,7 +220,7 @@ def strazca_krokov(d):
         if m.get("role") == "tool": n = 0 if mena.get(m.get("tool_call_id")) in ZMENY and not str(m.get("content")).startswith("ERROR") else n + 1
     if n < prve or (n < koniec and (n - prve) % po): return n
     if n >= koniec:
-        d.pop("tools", None); d.pop("tool_choice", None); zapis("strazca krokov: koniec hladania po", n)
+        d.pop("tools", None); d.pop("tool_choice", None); zapis("step guard: search ended after", n)
         t = "[Step limit reached after %d tool calls. No more tools now. Answer in the language of the user: what you found, what you could not confirm, and what the next step would be if the user wants to continue. Do not guess and do not claim anything unverified.]\nThe user's request was: %s" % (n, u[:600])
     else: t = "[You have made %d tool calls since the user's message. The user's request is: %s\nIf what you already know answers it, answer NOW, and say what is unconfirmed. Do not look for extra details nobody asked for. Continue only if something essential is missing.]" % (n, u[:600])
     c = M[-1].get("content"); M[-1] = {**M[-1], "content": c + "\n\n" + t if isinstance(c, str) else list(c or []) + [{"type": "text", "text": t}]}
@@ -229,7 +229,7 @@ def strazca_krokov(d):
 PRAVDA = """
 
 Honesty rules (hard, these override any wish to look finished):
-- Never say a command, test, build or deployment succeeded unless a tool result in THIS conversation shows it (exit 0, or tests clearly passed). A result marked "VYSLEDOK: ZLYHALO" or "TIMEOUT", or one saying docker/network/pip is not in the sandbox, is NOT a success - report it plainly and stop. run_command can never deploy, so never claim a deployment succeeded.
+- Never say a command, test, build or deployment succeeded unless a tool result in THIS conversation shows it (exit 0, or tests clearly passed). A result marked "RESULT: FAILED" or "TIMEOUT", or one saying docker/network/pip is not in the sandbox, is NOT a success - report it plainly and stop. run_command can never deploy, so never claim a deployment succeeded.
 - Never claim something on the server exists or does NOT exist (a tool, file, compiler, library) without checking it now with a tool (list_files, read_file, or run_command with ls/which). If you did not check, say you did not check.
 - Do not invent rules, agreements, numbers or facts the user did not give. If you are unsure, say you are unsure.
 - If you did not actually do a step, say you did not do it. Being honest matters more than looking done."""
@@ -245,19 +245,19 @@ def posli(h, P, telo):
     """Preposle poziadavku /v1/* spravnemu motoru (h = obsluha HTTP)."""
     zle = lambda k, t: h.out(k, {"error": {"message": t, "type": "prepinac"}})
     try: d = json.loads(telo); m = meno(d["model"])
-    except Exception: return zle(400, "Chyba nazov modelu")
-    if m not in zoznam(): return zle(404, "Model %s na serveri nie je" % m)
+    except Exception: return zle(400, "Model name is missing")
+    if m not in zoznam(): return zle(404, "Model %s is not on the server" % m)
     try: pridaj_ucenie(d)
-    except Exception as e: zapis("ucenie", e)
+    except Exception as e: zapis("learning", e)
     try: pridaj_pravdu(d)
-    except Exception as e: zapis("pravda", e)
+    except Exception as e: zapis("honesty", e)
     try: bez_backlogu(d)
     except Exception as e: zapis("backlog", e)
     try: strazca_krokov(d)
-    except Exception as e: zapis("strazca krokov", e)
+    except Exception as e: zapis("step guard", e)
     preco = nove.nezmestia_sa().get(m) if je_novy(m) else None      # vie sa, ze nejde: hned povedz preco a bezuci model nechaj tak
-    if preco: return zle(503, "Model %s sa na tomto serveri nedá spustiť. %s Vyber iný model." % (m, preco))
-    if je_uloha(d) and (P.meni or not nacitany(m)): return zle(409, "Pomocna uloha neprepina model")
+    if preco: return zle(503, "Model %s cannot be started on this server. %s Choose another model." % (m, preco))
+    if je_uloha(d) and (P.meni or not nacitany(m)): return zle(409, "A helper task does not switch models")
     try: P.vezmi(m)
     except Ine as e: return zle(409, str(e))
     except Chyba as e: return zle(503, str(e))
@@ -272,7 +272,7 @@ def posli(h, P, telo):
         if iny: raise Ine()
         nasa = m == Q and skrat.nasa(d); D = d; n = 0
         if nasa: D, n = skrat.uprav(d)
-        if n: zapis("dlhy rozhovor, skratenych starsich vystupov:", n)
+        if n: zapis("long chat, older outputs shortened:", n)
         con.request("POST", urlsplit(h.path).path, json.dumps(D).encode(), hl); r = con.getresponse()
         for faktor in (0.45, 0.3, 0.2):      # na 400 (prekroceny kontext) tvrdo orezat a skusit znova — KAZDY model aj rozhovor
             if r.status != 400: break
@@ -280,7 +280,7 @@ def posli(h, P, telo):
             if b"context window" not in chyba: zacate = True; h.out(400, chyba); return
             mc = re.search(rb"context \((\d+)\)", chyba); C = int(mc[1]) if mc else 32768
             budget = int(C * faktor); D, n = skrat.orez(d, budget)
-            zapis("rozhovor sa nezmestil, orezal som na", len(D["messages"]), "sprav, budget", budget)
+            zapis("chat did not fit, cut to", len(D["messages"]), "messages, budget", budget)
             con.request("POST", urlsplit(h.path).path, json.dumps(D).encode(), hl); r = con.getresponse()
         if r.status == 400: chyba = r.read(); zacate = True; h.out(400, chyba); return
         zacate = True; sse = "event-stream" in (r.getheader("Content-Type") or ""); h.send_response(r.status); h.send_header("Content-Type", r.getheader("Content-Type") or "application/json"); h.send_header("Cache-Control", "no-store"); h.send_header("Connection", "close"); h.end_headers()
@@ -289,13 +289,13 @@ def posli(h, P, telo):
             if not b: break
             h.wfile.write(b); h.wfile.flush()
     except Exception as e:
-        if not (znak.is_set() or isinstance(e, (Ine, BrokenPipeError, ConnectionResetError))): zapis("prenos", m, e)
+        if not (znak.is_set() or isinstance(e, (Ine, BrokenPipeError, ConnectionResetError))): zapis("transfer", m, e)
         if not zacate:
-            try: zle(409, "Prerusene: vybrany bol iny model") if znak.is_set() or isinstance(e, Ine) else zle(502, "Model neodpovedal: %s" % e)
+            try: zle(409, "Interrupted: another model was selected") if znak.is_set() or isinstance(e, Ine) else zle(502, "The model did not answer: %s" % e)
             except OSError: pass
     finally:
         if znak.is_set() and sse:
-            try: h.wfile.write(("\n\ndata: " + json.dumps({"id": "prepinac", "object": "chat.completion.chunk", "model": m, "choices": [{"index": 0, "delta": {"content": "\n\n_(Prerušené prepnutím modelu.)_"}, "finish_reason": None}]}) + "\n\ndata: " + json.dumps({"id": "prepinac", "object": "chat.completion.chunk", "model": m, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}) + "\n\ndata: [DONE]\n\n").encode()); h.wfile.flush()
+            try: h.wfile.write(("\n\ndata: " + json.dumps({"id": "prepinac", "object": "chat.completion.chunk", "model": m, "choices": [{"index": 0, "delta": {"content": "\n\n_(Interrupted by a model switch.)_"}, "finish_reason": None}]}) + "\n\ndata: " + json.dumps({"id": "prepinac", "object": "chat.completion.chunk", "model": m, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}) + "\n\ndata: [DONE]\n\n").encode()); h.wfile.flush()
             except OSError: pass
         with P.c: P.spojenia.pop(so, None)
         if con: con.close()

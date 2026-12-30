@@ -13,7 +13,7 @@ VZORY = [("edit_nesedi", r"old_text was found 0 times"), ("edit_viackrat", r"old
 def chyba(n, v):
     """Druh chyby alebo None. Holy 'exit code: 1' nie je chyba modelu (padnuty test, grep bez nalezu)."""
     v = str(v)[:400]
-    if not (v.startswith("ERROR") or re.search(r"(?m)^(exit code: [1-9]|VYSLEDOK: (ZLYHALO|TIMEOUT))", v)) or "switched OFF" in v: return None
+    if not (v.startswith("ERROR") or re.search(r"(?m)^(exit code: [1-9]|RESULT: (FAILED|TIMEOUT))", v)) or "switched OFF" in v: return None
     return next((n + ":" + k for k, r in VZORY if re.search(r, v)), None)
 def db():
     c = sqlite3.connect(DB, timeout=5); c.row_factory = sqlite3.Row

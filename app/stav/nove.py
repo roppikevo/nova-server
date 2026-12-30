@@ -96,7 +96,7 @@ def hladaj():
         pod[:] = sorted(p for p in pod if not p.startswith(".")) if d[len(MODELY):].count("/") < 4 else []
         if os.path.realpath(d) in ign: pod[:] = []; continue
         subory += [os.path.join(d, f) for f in sorted(fs) if f.endswith((".basalt", ".gguf")) and not f.startswith(".")]
-        if d != MODELY and any(f.endswith((".safetensors", ".bin", ".pth")) for f in fs) and "config.json" in fs: ine[os.path.basename(d)] = "Tento formát (safetensors) prepínač nevie spustiť. Treba verziu .gguf alebo .basalt."
+        if d != MODELY and any(f.endswith((".safetensors", ".bin", ".pth")) for f in fs) and "config.json" in fs: ine[os.path.basename(d)] = "The switcher cannot run this format (safetensors). A .gguf or .basalt version is needed."
     for c in subory:
         r = os.path.realpath(c); s = c.rsplit(".", 1)[-1]
         if r in zname or r in ign or "mmproj" in os.path.basename(c).lower(): continue
@@ -111,7 +111,7 @@ def hladaj():
             motor = "video"; b14 = typ == "wan" and re.search(r"(t2v|i2v)-?A14B.*(high|low).?noise", os.path.basename(c), re.I)
             if b14 and os.path.exists(VIDEO): wan14.setdefault(b14[1].lower(), {}).setdefault(b14[2].lower(), c); continue
             if not (typ == "wan" and re.search(r"ti2v.?5b|5b.?ti2v", os.path.basename(c), re.I) and os.path.exists(VIDEO)):
-                ine[os.path.basename(c)[:-5]] = "Model na obrázky alebo video (%s). Pripravené sú zatiaľ len Wan 2.2 T2V a I2V 14B a TI2V-5B, tento typ sa spustiť nedá." % typ; continue
+                ine[os.path.basename(c)[:-5]] = "Image or video model (%s). Only Wan 2.2 T2V and I2V 14B and TI2V-5B are supported so far, this type cannot be started." % typ; continue
         elif s == "gguf" and typ in ("t5", "t5encoder", "clip"): continue      # pomocne subory
         m = re.sub(r"(-00001-of-\d{5}|-01)?\.(basalt|gguf)$", "", os.path.basename(c))
         if m in o or m in obsadene: m += "-" + os.path.basename(os.path.dirname(c))
@@ -120,7 +120,7 @@ def hladaj():
     cele = {k: [v["high"], v["low"]] for k, v in wan14.items() if len(v) == 2}      # 14B = dvojica suborov, v zozname jeden model
     if cele: o["Wan2.2-14B-Video"] = {"cesta": cele, "motor": "video", "typ": "wan14", "znak": [KARTA, *sorted(x for v in cele.values() for x in v)]}
     for k, v in wan14.items():
-        if k not in cele: ine[f"Wan2.2-{k.upper()}-14B"] = "Chýba druhý súbor, treba HighNoise aj LowNoise."
+        if k not in cele: ine[f"Wan2.2-{k.upper()}-14B"] = "The second file is missing, both HighNoise and LowNoise are needed."
     global nepodporovane; nepodporovane = ine
     return o
 nepodporovane = {}

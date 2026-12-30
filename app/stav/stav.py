@@ -25,7 +25,7 @@ def get(url, token=None, t=4):
     with urllib.request.urlopen(r, timeout=t) as f: return json.load(f)
 
 def urls(port):
-    return [{"kde": "Sieť", "url": f"http://{h}:{port}/v1"} for h in ADRESY] or [{"kde": "Tento počítač", "url": f"http://127.0.0.1:{port}/v1"}]
+    return [{"kde": "Network", "url": f"http://{h}:{port}/v1"} for h in ADRESY] or [{"kde": "This computer", "url": f"http://127.0.0.1:{port}/v1"}]
 
 def stav():
     b = {"id": "basalt", "motor": "Basalt", "model": "qwen4", "nazov": "Qwen4-35B-A3B", "stav": "vypnuty", "kontext": None, "urls": urls(18092), "kluc_treba": True}
@@ -85,15 +85,15 @@ class H(BaseHTTPRequestHandler):
         if naozaj and je:
             try: os.unlink(c)
             except FileNotFoundError: pass
-            except OSError: return self.out(500, "Video sa nepodarilo zmazať.".encode(), "text/plain; charset=utf-8")
-        if je and not naozaj: t = f'<h1>Zmazať toto video?</h1><video controls playsinline src="/video/{m}"></video><p>Zmaže sa zo servera natrvalo, vrátiť sa to nedá.</p><form method="post"><button>Zmazať video</button></form>'
-        else: t = "<h1>Video je zmazané</h1><p>V rozhovore ostane len prázdne okno. Túto kartu môžeš zavrieť.</p>"
-        h = f'<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Zmazať video</title><style>:root{{color-scheme:light dark}}body{{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px 16px}}h1{{font-size:22px}}video{{width:100%;max-height:60vh;border-radius:10px;background:#000}}button{{font:inherit;font-weight:600;padding:12px 20px;border:0;border-radius:8px;background:#b91c1c;color:#fff;cursor:pointer}}</style><body>{t}'
+            except OSError: return self.out(500, "Could not delete the video.".encode(), "text/plain; charset=utf-8")
+        if je and not naozaj: t = f'<h1>Delete this video?</h1><video controls playsinline src="/video/{m}"></video><p>It will be permanently deleted from the server. This cannot be undone.</p><form method="post"><button>Delete video</button></form>'
+        else: t = "<h1>Video deleted</h1><p>Only an empty player stays in the chat. You can close this tab.</p>"
+        h = f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Delete video</title><style>:root{{color-scheme:light dark}}body{{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px 16px}}h1{{font-size:22px}}video{{width:100%;max-height:60vh;border-radius:10px;background:#000}}button{{font:inherit;font-weight:600;padding:12px 20px;border:0;border-radius:8px;background:#b91c1c;color:#fff;cursor:pointer}}</style><body>{t}'
         self.out(200 if ok else 404, h.encode(), "text/html; charset=utf-8")
     def video(self, m):
         """Hotove video (nahodny nazov); prehliadac si pyta po castiach (Range)."""
         c = os.path.expanduser("~/video-wan/videa/") + m
-        if not re.fullmatch(VIDEO_MENO, m) or not os.path.isfile(c): return self.out(404, {"chyba": "video tu nie je"})
+        if not re.fullmatch(VIDEO_MENO, m) or not os.path.isfile(c): return self.out(404, {"chyba": "video not found"})
         n = os.path.getsize(c); od, po, kod = 0, n - 1, 200; r = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
         if r and (r[1] or r[2]):
             if r[1]: od, po = int(r[1]), min(int(r[2] or n - 1), n - 1)
@@ -117,16 +117,16 @@ class H(BaseHTTPRequestHandler):
         p = urlsplit(self.path).path
         if p == "/stav": return self.out(200, stav())
         if p == "/widget.js": return self.out(200, open(HERE + "/widget.js", "rb").read(), "text/javascript; charset=utf-8")
-        if p == "/": return self.out(200, b'<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Modely na serveri</title><body><script src="/widget.js" data-stranka="1"></script>', "text/html; charset=utf-8")
+        if p == "/": return self.out(200, b'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Models on the server</title><body><script src="/widget.js" data-stranka="1"></script>', "text/html; charset=utf-8")
         if p.startswith("/video/") and p.endswith("/zmazat"): return self.zmaz_video(p[7:-7], False)
         if p.startswith("/video/"): return self.video(p[7:])
         if p == "/kluc":
-            return self.out(200, {"kluc": key()}) if self.spravca() else self.out(403, {"chyba": "len pre spravcu Open WebUI"})
+            return self.out(200, {"kluc": key()}) if self.spravca() else self.out(403, {"chyba": "Open WebUI administrators only"})
         if p.startswith(("/hermes/", "/rea/", "/server/")): return ovladanie.get(self, p)
         if p == "/v1/models":
-            if not self.s_klucom(): return self.out(401, {"error": {"message": "Chyba alebo nesedi API kluc"}})
+            if not self.s_klucom(): return self.out(401, {"error": {"message": "API key missing or wrong"}})
             nz = nove.nezmestia_sa()
-            return self.out(200, {"object": "list", "data": [{"id": m, "name": m + (" (nezmestí sa na kartu)" if m in nz else " (tvorba videa)" if nove.je_video(m) else ""), "object": "model", "created": 0, "owned_by": "server"} for m in prepinac.zoznam()]})
+            return self.out(200, {"object": "list", "data": [{"id": m, "name": m + (" (does not fit on the GPU)" if m in nz else " (video generation)" if nove.je_video(m) else ""), "object": "model", "created": 0, "owned_by": "server"} for m in prepinac.zoznam()]})
         self.out(404, {})
     def do_POST(self):
         if not self.host_ok(): return self.out(403, {"chyba": "host"})
@@ -136,14 +136,14 @@ class H(BaseHTTPRequestHandler):
         if n > 64 << 20: return self.out(413, {})
         telo = self.rfile.read(n)
         if p.startswith("/v1/"):
-            if not self.s_klucom(): return self.out(401, {"error": {"message": "Chyba alebo nesedi API kluc"}})
+            if not self.s_klucom(): return self.out(401, {"error": {"message": "API key missing or wrong"}})
             return prepinac.posli(self, PREP, telo)
         if p.startswith(("/hermes/", "/rea/", "/server/")): return ovladanie.post(self, p, telo)
         if p == "/prepni":
-            if not (self.s_klucom() or (self.pouzivatel() or {}).get("role") in ("admin", "user")): return self.out(403, {"chyba": "len pre prihlaseneho"})
+            if not (self.s_klucom() or (self.pouzivatel() or {}).get("role") in ("admin", "user")): return self.out(403, {"chyba": "signed-in users only"})
             try: m = prepinac.meno(json.loads(telo)["model"])
             except Exception: return self.out(400, {"chyba": "model"})
-            if m not in prepinac.zoznam(): return self.out(404, {"chyba": "model na serveri nie je"})
+            if m not in prepinac.zoznam(): return self.out(404, {"chyba": "model is not on the server"})
             if m in nove.nezmestia_sa(): return self.out(409, {"chyba": nove.nezmestia_sa()[m]})
             PREP.vyber(m); return self.out(202, {"pripaja": m})
         self.out(404, {})

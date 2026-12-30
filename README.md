@@ -4,8 +4,6 @@
 
 A chat with the Qwen4-35B-A3B model running on your own graphics card (8 GB VRAM). It works with your files and runs commands in your projects. No cloud and no monthly fees.
 
-> **Language note:** these docs and the installer are in English. The control panel inside the web page and some messages from the tools are still in **Slovak**.
-
 ## What it is
 A complete home AI server: a chat web page, a language model on your own GPU, and tools that let the model actually work on your projects. It does not only answer with text. It creates a file, runs it, reads the error and fixes it. It combines Open WebUI, the Basalt-RTX40 engine and Qwen4-35B-A3B with its own control panel, tools and installer.
 
@@ -104,7 +102,8 @@ Verified while building the package (without a GPU):
 Compared with the original server, a small local change in Hermes (background context compression turned off) and the disabled "AI Model Switcher" function are not included.
 
 ## Known limitations
-- The control panel is in Slovak.
+- Code comments are still in Slovak; everything you see on screen is in English.
+- The English panel was checked in a test browser with simulated data, not yet on a live installation.
 - The plain `Qwen4-35B-A3B` model does not get the tools by itself; use `Qwen4 - server`.
 - A new account starts without a project: tell the model "create project my-project".
 - Models you skip during installation do not appear in the switcher.

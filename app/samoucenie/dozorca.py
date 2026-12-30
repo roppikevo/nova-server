@@ -35,29 +35,29 @@ def nauc(model, k, n, stare, R, stop):
          + "\nWrite one lesson for yourself in English, 1-3 sentences: the likely cause and exactly what to do differently next time. General, valid in any project, "
            "no names of files or projects, no passwords. Never advise deploying, deleting, or working around a restriction or a read-only limit. Only the lesson, no introduction.")
     t = jadro.spytaj(model, q, stop)
-    if not 30 <= len(t) <= 700: raise RuntimeError("nepouzitelne ponaucenie (%d znakov)" % len(t))
+    if not 30 <= len(t) <= 700: raise RuntimeError("unusable lesson (%d characters)" % len(t))
     u.pridaj(k, "", t, "dozorca", model); log("naucene", k, "(%dx):" % n, t)
 def sedenie(c, hned=False):
     d0 = zmena_dennika(); stop = lambda max_spojeni: os.path.exists(B + "/STOP") or zmena_dennika() != d0 or jadro.spojenia() > max_spojeni
-    U = ulohy(); log("na ucenie:", len(U))
+    U = ulohy(); log("to learn:", len(U))
     for k, n, s, R in U[:c.get("krok_rozpocet", 200)]:
         time.sleep(0 if hned else 2)
         model, meni = jadro.aktivne()
-        if not model or meni: log("ziadny pripraveny model"); return
-        if je_video(model): log("aktivny je model na videa, neucim sa:", model); return
-        if os.path.exists(B + "/STOP") or zmena_dennika() != d0 or util() > c["util_prah"] and not hned: log("karta sa pouziva, pokracujem nabuduce od", k); return
+        if not model or meni: log("no model ready"); return
+        if je_video(model): log("a video model is active, not learning:", model); return
+        if os.path.exists(B + "/STOP") or zmena_dennika() != d0 or util() > c["util_prah"] and not hned: log("GPU in use, next time continuing from", k); return
         try: nauc(model, k, n, s, R, stop)
-        except jadro.Prerusene: log("prerusene pri", k, "- nabuduce znova"); return
+        except jadro.Prerusene: log("interrupted at", k, "- will retry next time"); return
         except Exception as e: log("nevyslo", k, "-", e)
 def prehlad():
     R = u.zaznamy()
     for r in u.aktivne():
         a, z = u.zaklad(R, r["kluc"], r["cas"]); m = r["ano"] + r["nie"]
-        print("[%s] vaha %.2f | s ponaucenim vyslo %d/%d | predtym bez neho %d/%d\n   %s" % (r["kluc"], u.vaha(r), r["ano"], m, a, z, r["text"]))
+        print("[%s] weight %.2f | with the lesson %d/%d succeeded | before without it %d/%d\n   %s" % (r["kluc"], u.vaha(r), r["ano"], m, a, z, r["text"]))
 def main():
     if "--prehlad" in sys.argv: return prehlad()
     if "--raz" in sys.argv: return sedenie(cfg(), True)
-    log("bezi, ucenie po %d min bez pouzitia karty" % cfg()["necinnost_min"]); pohyb = time.time(); d = zmena_dennika(); sp = 0
+    log("running, learning after %d min of idle GPU" % cfg()["necinnost_min"]); pohyb = time.time(); d = zmena_dennika(); sp = 0
     while True:
         c = cfg(); x = zmena_dennika(); sp = sp + 1 if jadro.spojenia() else 0
         if util() > c["util_prah"] or x != d or sp >= 2: pohyb = time.time(); d = x

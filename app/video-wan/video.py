@@ -26,7 +26,7 @@ def pomocny(d, pripona):
     for k, _, fs in os.walk(f"{Z}/pomocne/{d}"):
         for f in sorted(fs):
             if f.endswith(pripona) and ".cache" not in k: return os.path.join(k, f)
-    raise SystemExit(f"error: chyba pomocny subor {d}")
+    raise SystemExit(f"error: missing helper file {d}")
 
 def volby(t):
     """Z textu vytiahne dlzku a tvar."""
@@ -96,7 +96,7 @@ async def vyrob(text, obr, hlas):
         i = rozmer_obr(obr).convert("RGB")
         if not tvar: w, h = (max(w, h), min(w, h)) if i.width > i.height * 1.15 else (min(w, h), max(w, h)) if i.height > i.width * 1.15 else (640, 640)
         meno = secrets.token_hex(8) + ".png"; os.makedirs(Z + "/ComfyUI/input", exist_ok=True); i.save(f"{Z}/ComfyUI/input/{meno}")
-    if V14 and not (A.i2v if obr else A.t2v): raise RuntimeError("na serveri chýba 14B verzia na " + ("oživenie obrázka" if obr else "video z textu"))
+    if V14 and not (A.i2v if obr else A.t2v): raise RuntimeError("the server is missing the 14B version for " + ("image animation" if obr else "text to video"))
     t0 = time.time(); cid = uuid.uuid4().hex; pid = None
     try:
         async with aiohttp.ClientSession() as k, k.ws_connect(f"ws://{C}/ws?clientId={cid}", heartbeat=30, max_msg_size=0) as ws:
@@ -104,15 +104,15 @@ async def vyrob(text, obr, hlas):
                 j = await o.json()
                 if o.status != 200: raise RuntimeError(json.dumps(j.get("node_errors") or j.get("error"), ensure_ascii=False)[:400])
                 pid = j["prompt_id"]
-            await hlas(f"Video {w}×{h}, {s} s. Pripravujem…\n"); NODY = {"poz": "Čítam popis…\n", "ks": "Kreslím pohyb…\n" if V14 else "Kreslím zábery…\n", "ks2": "Kreslím detaily…\n", "dek": "Skladám video…\n"}; posl = 0
+            await hlas(f"Video {w}×{h}, {s} s. Preparing…\n"); NODY = {"poz": "Reading the description…\n", "ks": "Drawing motion…\n" if V14 else "Drawing frames…\n", "ks2": "Drawing details…\n", "dek": "Assembling the video…\n"}; posl = 0
             while True:
                 try: m = await ws.receive(timeout=20)
                 except asyncio.TimeoutError:
                     await hlas(""); 
-                    if proces.returncode is not None: raise RuntimeError("video program skončil, pravdepodobne pre nedostatok pamäte")
+                    if proces.returncode is not None: raise RuntimeError("the video program exited, probably out of memory")
                     continue
                 if m.type != aiohttp.WSMsgType.TEXT:
-                    if m.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR, aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.CLOSING): raise RuntimeError("video program skončil, pravdepodobne pre nedostatok pamäte")
+                    if m.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR, aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.CLOSING): raise RuntimeError("the video program exited, probably out of memory")
                     continue
                 e = json.loads(m.data); D = e.get("data", {})
                 if D.get("prompt_id") not in (None, pid): continue
@@ -120,15 +120,15 @@ async def vyrob(text, obr, hlas):
                     if D.get("node") is None: break
                     if D["node"] in NODY: await hlas(NODY[D["node"]])
                 elif e["type"] == "progress" and D.get("node") in ("ks", "ks2") and (D["node"], D["value"]) != posl:
-                    posl = (D["node"], D["value"]); await hlas(f"Krok {posl[1]} z {D['max']} ({round(time.time() - t0)} s)\n")
+                    posl = (D["node"], D["value"]); await hlas(f"Step {posl[1]} of {D['max']} ({round(time.time() - t0)} s)\n")
                 elif e["type"] == "execution_success": break
                 elif e["type"] == "execution_error": raise RuntimeError(D.get("exception_message", "chyba")[:300])
-                elif e["type"] == "execution_interrupted": raise RuntimeError("zastavené")
+                elif e["type"] == "execution_interrupted": raise RuntimeError("stopped")
             for _ in range(60):      # zapis do historie pride o chvilu neskor nez sprava o dokonceni
                 async with k.get(f"http://{C}/history/{pid}") as o: his = (await o.json()).get(pid)
                 if his and his.get("outputs"): break
                 await asyncio.sleep(0.5)
-            else: raise RuntimeError("výsledok sa nenašiel")
+            else: raise RuntimeError("result not found")
         f = next(x for n in his["outputs"].values() for v in n.values() if isinstance(v, list) for x in v if isinstance(x, dict) and str(x.get("filename", "")).endswith(".mp4"))
         ciel = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(8) + ".mp4"; os.makedirs(VIDEA, exist_ok=True)
         shutil.move(os.path.join(Z, "ComfyUI/output", f.get("subfolder", ""), f["filename"]), f"{VIDEA}/{ciel}"); pid = None
@@ -150,7 +150,7 @@ async def chat(r):
     zak = lambda **x: {"id": id, "object": "chat.completion.chunk" if prud else "chat.completion", "created": int(time.time()), "model": A.alias, **x}
     uloha = text.startswith("### Task:")
     if uloha: hotove = json.dumps({"title": "🎬 Video", "tags": ["Video"], "follow_ups": [], "queries": []}, ensure_ascii=False)
-    elif not text: hotove = "Napíš, čo má byť vo videu."
+    elif not text: hotove = "Write what the video should show."
     else: hotove = None
     o = None
     if prud:
@@ -162,12 +162,12 @@ async def chat(r):
         elif r.transport is None or r.transport.is_closing(): raise ConnectionResetError
     if hotove is None:
         try:
-            if zamok.locked(): await hlas("Čakám, kým sa dokončí predošlé video…\n")
+            if zamok.locked(): await hlas("Waiting for the previous video to finish…\n")
             async with zamok: f, w, h, s, t = await vyrob(text, obr, hlas)
             u = ADRESA + f; tt = f"{t:.0f} s" if t < 90 else f"{t / 60:.1f} min".replace(".", ",")
-            hotove = f"<video controls>{u}</video>\n\n[Stiahnuť video]({u}) · [Zmazať video]({u}/zmazat) · {w}×{h}, {s} s, vytvorené za {tt}"
+            hotove = f"<video controls>{u}</video>\n\n[Download video]({u}) · [Delete video]({u}/zmazat) · {w}×{h}, {s} s, created in {tt}"
         except (ConnectionResetError, asyncio.CancelledError): raise
-        except Exception as e: print("error:", repr(e), flush=True); hotove = f"Video sa nepodarilo vytvoriť: {e}"
+        except Exception as e: print("error:", repr(e), flush=True); hotove = f"The video could not be created: {e}"
     if prud:
         await posli({"role": "assistant", "content": hotove}); await posli({}, "stop"); await o.write(b"data: [DONE]\n\n"); await o.write_eof(); return o
     return web.json_response(zak(choices=[{"index": 0, "message": {"role": "assistant", "content": hotove}, "finish_reason": "stop"}], usage={"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}))
@@ -190,7 +190,7 @@ async def comfy(app):
                         if o.status == 200: pripraveny = True; print("pripraveny", flush=True); break
                 except Exception: pass
                 await asyncio.sleep(1)
-        await proces.wait(); print("error: ComfyUI skoncil, kod", proces.returncode, flush=True); os.kill(os.getpid(), signal.SIGTERM)
+        await proces.wait(); print("error: ComfyUI exited, code", proces.returncode, flush=True); os.kill(os.getpid(), signal.SIGTERM)
     app["cakaj"] = asyncio.create_task(cakaj()); yield
     if proces.returncode is None: proces.terminate()
 app = web.Application(client_max_size=64 << 20); app.cleanup_ctx.append(comfy)

@@ -31,6 +31,6 @@ def spytaj(model, otazka, stop, max_tokens=900):
                 if zle >= 2: raise Prerusene()
             if not l.startswith(b"data:") or b"[DONE]" in l: continue
             ch = (json.loads(l[5:]).get("choices") or [{}])[0]; o += (ch.get("delta") or {}).get("content") or ""; kon = ch.get("finish_reason") or kon
-        if kon != "stop": raise RuntimeError("nedokoncena odpoved (%s)" % kon)
+        if kon != "stop": raise RuntimeError("incomplete answer (%s)" % kon)
         return o.strip()
     finally: c.close()

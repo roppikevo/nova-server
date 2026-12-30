@@ -1,4 +1,4 @@
-// Ukazovatel modelu a udaje pre API v Open WebUI (zdroj: ~/basalt-rtx40/stav na serveri)
+// Model indicator and API details inside Open WebUI (source: ~/basalt-rtx40/stav on the server)
 (() => {
   if (window.__modelStav) return; window.__modelStav = 1;
   const me = document.currentScript, base = new URL(me.src).origin, page = !!me.dataset.stranka;
@@ -29,131 +29,131 @@
   .b.hl{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:600}#st{align-items:flex-start}#st .o{margin-top:6px}#st p{margin:0}.er{color:#c02626}:host(.d) .er{color:#ff9d95}.sir{max-width:760px!important}[hidden]{display:none!important}
   :host(.na) #p button{cursor:not-allowed}
   @media(max-width:900px){#p{top:44px}#p button{padding:3px 7px;gap:5px}}</style>
-  <div id="p" role="group" aria-label="Model a nástroje"><button id="a" aria-haspopup="dialog"><span class="o"></span><span id="t">Zisťujem model…</span></button><button id="s" aria-haspopup="dialog"><span class="o"></span>Server</button><button id="h" aria-haspopup="dialog"><span class="o"></span>Hermes</button><button id="e" aria-haspopup="dialog"><span class="o"></span>REA</button><button id="f" aria-haspopup="dialog" hidden><span class="o"></span><span id="ft"></span></button><button id="tm" aria-haspopup="dialog" title="Terminál Qwen4 nad políčkom na správu"><span class="o"></span>Terminál</button><button id="i" class="api" aria-haspopup="dialog">API</button></div>
+  <div id="p" role="group" aria-label="Model and tools"><button id="a" aria-haspopup="dialog"><span class="o"></span><span id="t">Checking model…</span></button><button id="s" aria-haspopup="dialog"><span class="o"></span>Server</button><button id="h" aria-haspopup="dialog"><span class="o"></span>Hermes</button><button id="e" aria-haspopup="dialog"><span class="o"></span>REA</button><button id="f" aria-haspopup="dialog" hidden><span class="o"></span><span id="ft"></span></button><button id="tm" aria-haspopup="dialog" title="Qwen4 terminal above the message box"><span class="o"></span>Terminal</button><button id="i" class="api" aria-haspopup="dialog">API</button></div>
   <div id="w" role="status"><b></b><p></p><i><span></span></i></div>
-  <div id="nm" role="status" hidden><b></b><p>Obnov zoznam a môžeš ho vybrať.</p><div class="r" style="margin-top:10px"><button class="b hl" id="nmo">Obnoviť zoznam</button><button class="b" id="nmz">Neskôr</button></div></div>
-  <div id="m"><div id="c" role="dialog" aria-modal="true" aria-label="Modely a API"></div></div>`;
+  <div id="nm" role="status" hidden><b></b><p>Reload the list and you can select it.</p><div class="r" style="margin-top:10px"><button class="b hl" id="nmo">Reload list</button><button class="b" id="nmz">Later</button></div></div>
+  <div id="m"><div id="c" role="dialog" aria-modal="true" aria-label="Models and API"></div></div>`;
   const $ = s => r.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   let d = null, kluc = null, vidno = false, sprava = "", treba = false, robi = false, overene = false, externe = null;
   const token = () => { try { return localStorage.token || ""; } catch { return ""; } };
-  const riadok = (n, v, kopia = v) => `<div class="k">${esc(n)}</div><div class="v"><code>${esc(v)}</code><button class="b" data-k="${esc(kopia)}">Kopírovať</button></div>`;
-  const hlavicka = `<div class="r"><h2>Modely a API</h2><button class="b" id="z">Zavrieť</button></div>`;
+  const riadok = (n, v, kopia = v) => `<div class="k">${esc(n)}</div><div class="v"><code>${esc(v)}</code><button class="b" data-k="${esc(kopia)}">Copy</button></div>`;
+  const hlavicka = `<div class="r"><h2>Models and API</h2><button class="b" id="z">Close</button></div>`;
   function kresli() {
     const p = d?.prepinac, nic = !!d && !p.pripaja && !p.pripojeny && !p.chyba && !treba;
     $("#a .o").className = "o " + (!d ? "chyba" : treba ? "nacitava" : p.pripaja ? "nacitava" : p.pripojeny ? "bezi" : p.chyba ? "chyba" : "");
-    $("#t").textContent = !d ? "Stav modelu nedostupný" : treba ? (robi ? "Zapínam…" : "Zapnúť prepínač modelov") : p.pripaja ? "Pripája sa: " + p.pripaja : p.pripojeny ? "Pripojený: " + p.pripojeny : p.chyba ? "Model sa nepripojil" : "";
+    $("#t").textContent = !d ? "Model status unavailable" : treba ? (robi ? "Enabling…" : "Enable model switcher") : p.pripaja ? "Connecting: " + p.pripaja : p.pripojeny ? "Connected: " + p.pripojeny : p.chyba ? "Model did not connect" : "";
     host.classList.toggle("q", nic); lampy(); lampaStah(); noveModely();
     if (!$("#m").classList.contains("x") && !page) return;
     if (okno === "stah") return kresliStah();
     if (okno !== "api") return kresliPanel();
-    if (!d) { $("#c").innerHTML = hlavicka + `<p class="n">Server so stavom neodpovedá.</p>`; return; }
-    const stav = m => m === p.pripaja ? ["nacitava", "pripája sa"] : m === p.pripojeny ? ["bezi", "pripojený"] : p.neidu?.[m] ? ["", "nezmestí sa na kartu"] : ["", ""];
-    $("#c").innerHTML = hlavicka + (d.karta ? `<p class="n">Karta: ${(d.karta.pouzite / 1024).toFixed(1)} z ${(d.karta.spolu / 1024).toFixed(1)} GB obsadených</p>` : "") + (p.chyba ? `<p class="n" role="alert">${esc(p.chyba)}</p>` : "") + (sprava ? `<p class="n" role="status">${esc(sprava)}</p>` : "") +
-      `<section><h3>Pripojenie na iný portál</h3><p class="n">Jedna adresa pre všetky modely, typ API: OpenAI. Model sa prepne podľa názvu v požiadavke.</p>` +
-      p.urls.map(u => riadok("Adresa – " + u.kde, u.url)).join("") +
-      (kluc ? `<div class="k">API kľúč</div><div class="v"><code>${vidno ? esc(kluc) : "••••••••••••••••"}</code><button class="b" id="u">${vidno ? "Skryť" : "Ukázať"}</button><button class="b" data-k="${esc(kluc)}">Kopírovať</button></div>` : `<p class="n">API kľúč sa zobrazí len správcovi prihlásenému v Open WebUI.</p>`) + `</section>` +
-      `<section><h3>Názvy modelov</h3>` + p.modely.map(m => `<div class="v" style="margin-top:6px"><code><span class="o ${stav(m)[0]}" style="display:${stav(m)[0] ? "inline-block" : "none"}"></span> ${esc(m)}${stav(m)[1] ? " – " + stav(m)[1] : ""}</code><button class="b" data-k="${esc(m)}">Kopírovať</button></div>`).join("") + `<p class="n">Nový model stiahnutý na server sa tu objaví sám.</p></section>` + (Object.keys(p.neidu || {}).length ? `<section><h3>Nedajú sa spustiť</h3>` + Object.entries(p.neidu).map(([m, t]) => `<p class="n" style="overflow-wrap:anywhere"><b>${esc(m)}</b><br>${esc(t)}</p>`).join("") + `</section>` : "") + externeHtml() + `<p class="n">Adresy fungujú len v tvojej sieti, nie z internetu.</p>`;
-    if (page && d.stahovania?.length) $("#c .r").insertAdjacentHTML("afterend", `<section><h3>Sťahovanie na server</h3>${stahovania()}</section>`);
+    if (!d) { $("#c").innerHTML = hlavicka + `<p class="n">The status server is not responding.</p>`; return; }
+    const stav = m => m === p.pripaja ? ["nacitava", "connecting"] : m === p.pripojeny ? ["bezi", "connected"] : p.neidu?.[m] ? ["", "does not fit on the GPU"] : ["", ""];
+    $("#c").innerHTML = hlavicka + (d.karta ? `<p class="n">GPU: ${(d.karta.pouzite / 1024).toFixed(1)} of ${(d.karta.spolu / 1024).toFixed(1)} GB used</p>` : "") + (p.chyba ? `<p class="n" role="alert">${esc(p.chyba)}</p>` : "") + (sprava ? `<p class="n" role="status">${esc(sprava)}</p>` : "") +
+      `<section><h3>Connect from another app</h3><p class="n">One address for all models, API type: OpenAI. The model switches by the name in the request.</p>` +
+      p.urls.map(u => riadok("Address – " + u.kde, u.url)).join("") +
+      (kluc ? `<div class="k">API key</div><div class="v"><code>${vidno ? esc(kluc) : "••••••••••••••••"}</code><button class="b" id="u">${vidno ? "Hide" : "Show"}</button><button class="b" data-k="${esc(kluc)}">Copy</button></div>` : `<p class="n">The API key is shown only to an administrator signed in to Open WebUI.</p>`) + `</section>` +
+      `<section><h3>Model names</h3>` + p.modely.map(m => `<div class="v" style="margin-top:6px"><code><span class="o ${stav(m)[0]}" style="display:${stav(m)[0] ? "inline-block" : "none"}"></span> ${esc(m)}${stav(m)[1] ? " – " + stav(m)[1] : ""}</code><button class="b" data-k="${esc(m)}">Copy</button></div>`).join("") + `<p class="n">A new model downloaded to the server appears here by itself.</p></section>` + (Object.keys(p.neidu || {}).length ? `<section><h3>Cannot be started</h3>` + Object.entries(p.neidu).map(([m, t]) => `<p class="n" style="overflow-wrap:anywhere"><b>${esc(m)}</b><br>${esc(t)}</p>`).join("") + `</section>` : "") + externeHtml() + `<p class="n">These addresses work only on your network, not from the internet.</p>`;
+    if (page && d.stahovania?.length) $("#c .r").insertAdjacentHTML("afterend", `<section><h3>Downloads to the server</h3>${stahovania()}</section>`);
   }
-  // ---------------------------------------------------------------- stahovanie modelov na server
-  const gb = n => (n / 1e9).toFixed(1).replace(".", ","), perc = s => s.stav === "stahuje" && s.bytes < s.spolu ? Math.min(99, Math.floor(100 * s.bytes / s.spolu)) : Math.round(100 * s.bytes / s.spolu);
-  const dlzka = s => s < 90 ? "asi minútu" : s < 3600 ? `asi ${Math.round(s / 60)} min` : `asi ${Math.floor(Math.round(s / 60) / 60)} h ${Math.round(s / 60) % 60} min`;
+  // ---------------------------------------------------------------- model downloads to the server
+  const gb = n => (n / 1e9).toFixed(1), perc = s => s.stav === "stahuje" && s.bytes < s.spolu ? Math.min(99, Math.floor(100 * s.bytes / s.spolu)) : Math.round(100 * s.bytes / s.spolu);
+  const dlzka = s => s < 90 ? "about a minute" : s < 3600 ? `about ${Math.round(s / 60)} min` : `about ${Math.floor(Math.round(s / 60) / 60)} h ${Math.round(s / 60) % 60} min`;
   function stavStah(s) {
-    const z = `${gb(s.bytes)} z ${gb(s.spolu)} GB (${perc(s)} %)`;
-    if (s.stav === "stahuje") return [z + (s.rychlost ? `, ${(s.rychlost / 1e6).toFixed(1).replace(".", ",")} MB/s` : ""), s.zostava ? `Zostáva ${dlzka(s.zostava)}, hotovo ${new Date(Date.now() + s.zostava * 1000).toLocaleString("sk", { ...(s.zostava > 43200 ? { day: "numeric", month: "numeric" } : {}), hour: "2-digit", minute: "2-digit" })}` : "Zisťujem rýchlosť…"];
-    if (s.stav === "kontrola") return ["Stiahnuté, kontrolujem, či je súbor celý", `${gb(s.spolu)} GB`];
-    if (s.stav === "stoji") return [z, "Zastavilo sa, 10 minút nič nepribudlo"];
-    if (s.stav === "chyba") return [z, "Sťahovanie skončilo chybou"];
-    if (s.stav === "caka") return ["Čaká v poradí", `${gb(s.spolu)} GB`];
-    return ["Stiahnuté a skontrolované", `${gb(s.spolu)} GB`];
+    const z = `${gb(s.bytes)} of ${gb(s.spolu)} GB (${perc(s)} %)`;
+    if (s.stav === "stahuje") return [z + (s.rychlost ? `, ${(s.rychlost / 1e6).toFixed(1)} MB/s` : ""), s.zostava ? `${dlzka(s.zostava)} left, done ${new Date(Date.now() + s.zostava * 1000).toLocaleString("en-GB", { ...(s.zostava > 43200 ? { day: "numeric", month: "numeric" } : {}), hour: "2-digit", minute: "2-digit" })}` : "Measuring speed…"];
+    if (s.stav === "kontrola") return ["Downloaded, checking that the file is complete", `${gb(s.spolu)} GB`];
+    if (s.stav === "stoji") return [z, "Stalled, nothing new for 10 minutes"];
+    if (s.stav === "chyba") return [z, "Download failed"];
+    if (s.stav === "caka") return ["Queued", `${gb(s.spolu)} GB`];
+    return ["Downloaded and verified", `${gb(s.spolu)} GB`];
   }
   const stahovania = () => (d?.stahovania || []).map(s => { const [a, b] = stavStah(s); return `<div class="sl"><b>${esc(s.nazov)}</b>${s.stav === "stahuje" || s.stav === "stoji" ? `<progress max="100" value="${perc(s)}" aria-label="${esc(s.nazov)}"></progress>` : ""}<p>${esc(a)}</p><p${s.stav === "chyba" || s.stav === "stoji" ? ' class="er"' : ""}>${esc(b)}</p></div>`; }).join("");
-  let zname = null;   // modely, ktore stranka pozna od nacitania; novy model na serveri = ponuka obnovit zoznam
+  let zname = null;   // models known since page load; a new one on the server offers a list reload
   function noveModely() {
     const l = d?.prepinac.modely; if (page || treba || !l) return; if (!zname) { zname = new Set(l); return; }
     const n = l.filter(m => !zname.has(m)); if (!n.length) return; n.forEach(m => zname.add(m));
-    $("#nm b").textContent = (n.length > 1 ? "Nové modely: " : "Nový model: ") + n.join(", "); $("#nm p").textContent = "Obnov zoznam a môžeš ho vybrať."; $("#nmo").hidden = false; $("#nmz").textContent = "Neskôr"; $("#nm").hidden = false;
+    $("#nm b").textContent = (n.length > 1 ? "New models: " : "New model: ") + n.join(", "); $("#nm p").textContent = "Reload the list and you can select it."; $("#nmo").hidden = false; $("#nmz").textContent = "Later"; $("#nm").hidden = false;
   }
   function lampaStah() {
     const z = d?.stahovania || [], b = z.find(s => s.stav === "stahuje"), k = z.find(s => s.stav === "kontrola"), e = z.find(s => s.stav === "chyba" || s.stav === "stoji"), c = z.find(s => s.stav === "caka");
     $("#f").hidden = !z.length; if (!z.length) return;
     $("#f .o").className = "o " + (e ? "chyba" : b || k ? "nacitava" : c ? "" : "bezi");
-    const t = b ? `↓ ${perc(b)} %` : k ? "↓ kontrola" : e ? "↓ chyba" : c ? "↓ čaká" : "↓ hotovo", n = b || k || e || c || z[0], p = `Sťahovanie: ${n.nazov}, ${stavStah(n).join(", ")}`;
+    const t = b ? `↓ ${perc(b)} %` : k ? "↓ checking" : e ? "↓ error" : c ? "↓ queued" : "↓ done", n = b || k || e || c || z[0], p = `Download: ${n.nazov}, ${stavStah(n).join(", ")}`;
     if ($("#ft").textContent !== t) $("#ft").textContent = t; $("#f").title = p; $("#f").setAttribute("aria-label", p);
   }
   function kresliStah() {
-    if (!$("#ss")) { $("#c").setAttribute("aria-label", "Sťahovanie na server"); $("#c").innerHTML = `<div class="r"><h2>Sťahovanie na server</h2><button class="b" id="z">Zavrieť</button></div><div id="ss"></div>`; }
-    const h = !d ? `<p class="n">Server so stavom neodpovedá.</p>` : stahovania() || `<p class="n">Nič sa nesťahuje.</p>`;
+    if (!$("#ss")) { $("#c").setAttribute("aria-label", "Downloads to the server"); $("#c").innerHTML = `<div class="r"><h2>Downloads to the server</h2><button class="b" id="z">Close</button></div><div id="ss"></div>`; }
+    const h = !d ? `<p class="n">The status server is not responding.</p>` : stahovania() || `<p class="n">Nothing is downloading.</p>`;
     if ($("#ss").dataset.h !== h) { $("#ss").dataset.h = h; $("#ss").innerHTML = h; }
   }
-  // ---------------------------------------------------------------- Hermes a REA
+  // ---------------------------------------------------------------- Hermes and REA
   const Q = "Qwen4-35B-A3B";
   const jeQ = m => m === Q || m === "qwen4-server" || String(m || "").startsWith("Qwen4-35B-A3B");
   let okno = "api", odkial = null, x = null, xchyba = "", robim = "", rozdiel = null, hlaska = "", zle = false;
   const cas = s => s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
-  function svetlo(k) {   // [farba, text] pre Hermes a REA
-    const v = d?.[k], q = d?.prepinac.pripojeny === Q; if (!d) return ["chyba", "Server neodpovedá"]; if (!v) return ["", "Nedostupné"];
-    if (k === "server") return !v.sluzba ? ["chyba", "Služba na serveri nebeží"] : !v.zapnuty ? ["", "Vypnutý, Qwen4 na server nemá prístup"] : v.pracuje ? ["nacitava", "Qwen4 práve pracuje na serveri"] : q ? ["bezi", "Zapnutý, Qwen4 smie pracovať v tvojich projektoch"] : ["chyba", "Zapnutý, ale nie je pripojený " + Q];
-    if (k === "hermes") return v.pracuje ? ["nacitava", "Pracuje na úlohe"] : !v.zapnuty ? ["", "Vypnutý"] : q ? ["bezi", "Aktívny, pripojený na " + Q] : ["chyba", "Zapnutý, ale nie je pripojený " + Q];
-    return !v.sluzba ? ["chyba", "Služba REA na serveri nebeží"] : !v.zapnuta ? ["", "Vypnutá, Qwen4 ju nepoužíva"] : !v.kluc ? ["chyba", "Chýba kľúč REA"] : v.pracuje ? ["nacitava", "Práve analyzuje"] : q ? ["bezi", "Aktívna, pripojená na " + Q] : ["chyba", "Zapnutá, ale nie je pripojený " + Q];
+  function svetlo(k) {   // [colour, text] for Hermes and REA
+    const v = d?.[k], q = d?.prepinac.pripojeny === Q; if (!d) return ["chyba", "Server not responding"]; if (!v) return ["", "Unavailable"];
+    if (k === "server") return !v.sluzba ? ["chyba", "The server service is not running"] : !v.zapnuty ? ["", "Off, Qwen4 has no access to the server"] : v.pracuje ? ["nacitava", "Qwen4 is working on the server"] : q ? ["bezi", "On, Qwen4 may work in your projects"] : ["chyba", "On, but not connected: " + Q];
+    if (k === "hermes") return v.pracuje ? ["nacitava", "Working on a task"] : !v.zapnuty ? ["", "Off"] : q ? ["bezi", "Active, connected to " + Q] : ["chyba", "On, but not connected: " + Q];
+    return !v.sluzba ? ["chyba", "The REA service is not running"] : !v.zapnuta ? ["", "Off, Qwen4 does not use it"] : !v.kluc ? ["chyba", "REA key is missing"] : v.pracuje ? ["nacitava", "Analysing"] : q ? ["bezi", "Active, connected to " + Q] : ["chyba", "On, but not connected: " + Q];
   }
   function lampy() { for (const [id, k, m] of [["#s", "server", "Server"], ["#h", "hermes", "Hermes"], ["#e", "rea", "REA"]]) { const [f, t] = svetlo(k); $(id + " .o").className = "o " + f; $(id).title = `${m}: ${t}`; $(id).setAttribute("aria-label", `${m}: ${t}`); } }
   async function volaj(p, telo) {
-    const o = await fetch(base + p, { method: telo ? "POST" : "GET", headers: wh(), credentials: "include", ...(telo ? { body: JSON.stringify(telo) } : {}) }).catch(() => { throw Error("Server neodpovedá"); });
-    const j = await o.json().catch(() => ({})); if (!o.ok) throw Error(j.chyba || "Chyba " + o.status); return j;
+    const o = await fetch(base + p, { method: telo ? "POST" : "GET", headers: wh(), credentials: "include", ...(telo ? { body: JSON.stringify(telo) } : {}) }).catch(() => { throw Error("Server not responding"); });
+    const j = await o.json().catch(() => ({})); if (!o.ok) throw Error(j.chyba || "Error " + o.status); return j;
   }
-  function kostra() {   // pevna cast panela, aby sa pri obnovovani nestratil rozpisany text
+  function kostra() {   // fixed part of the panel so typed text survives refreshes
     const H = okno === "hermes", V = okno === "server", M = V ? "Server" : H ? "Hermes" : "REA";
     $("#c").setAttribute("aria-label", M);
-    $("#c").innerHTML = `<div class="r"><h2>${M}</h2><button class="b" id="z">Zavrieť</button></div>
-      <section class="r" id="st"><span class="o"></span><div style="flex:1"><p id="s1"></p><p class="n" id="s2" style="margin-top:2px"></p></div><button class="sw" id="sw" role="switch" aria-checked="false" aria-label="${M} zapnúť alebo vypnúť"></button></section><p id="hl" class="n" role="status" hidden></p>` + (V ? `
-      <section><h3>Čo tým povolíš</h3><p class="n">Qwen4 smie v týchto projektoch čítať a meniť súbory a spúšťať príkazy. Platí to vo všetkých rozhovoroch, kým to nevypneš. Zmeny robí priamo v origináli, vrátiš ich vetou „vráť poslednú úpravu“.</p><pre id="sp"></pre><p class="n">K iným projektom, heslám a internetu sa nedostane. Aplikácie nenasadzuje.</p></section>
-      <section><h3>Posledná činnosť</h3><pre id="sc" tabindex="0"></pre></section>` : H ? `
-      <section id="nova"><label class="k" for="pr" style="margin-top:0">Projekt</label><select id="pr"></select><label class="k" for="ul">Čo má urobiť</label><textarea id="ul" maxlength="20000"></textarea><div class="r" style="margin-top:8px"><button class="b hl" id="go">Zadať úlohu</button><button class="b" id="zm">Ukázať zmeny</button></div><p class="n">Pracuje v kópii projektu. Originál sa zmení, až keď zmeny prijmeš.</p></section>
-      <section id="roz" hidden><div class="r"><h3 id="rn"></h3></div><pre id="rt" tabindex="0"></pre><div class="r" style="margin-top:8px"><button class="b hl" id="ano">Prijať do originálu</button><button class="b" id="nie">Zahodiť zmeny</button></div></section>
-      <section id="vy" hidden><div class="r"><h3 id="vn"></h3><button class="b" id="stp">Zastaviť</button></div><pre id="vt" tabindex="0"></pre></section>` : `
-      <section><h3>Ako ju použiť</h3><p class="n">Vyber model ${Q} a napíš napríklad: „Pomocou REA zisti, čo je v súbore firmware.zip.“</p><p class="n">REA číta a rozoberá súbory. Vie rozbaliť firmvér a cez Ghidru prečítať programy, aj z routerov. Programy nespúšťa a zariadenia neovláda. Vypnutie platí len pre Qwen4, služba na serveri beží ďalej.</p></section>
-      <section id="pri"><h3>Pridať súbor</h3><input type="file" id="fi" multiple hidden><div class="r" style="margin-top:8px"><button class="b hl" id="fb">Vybrať súbor</button><span class="n" style="margin:0">alebo ho sem pretiahni</span></div>
-      <label class="k" for="li">Link, ktorý si server stiahne sám</label><div class="v"><input id="li" type="url" placeholder="https://" autocomplete="off"><button class="b" id="lb">Stiahnuť</button></div><div id="pp" hidden><p class="n" id="pt" role="status"></p><div class="r"><progress id="pg" max="100"></progress><button class="b" id="px">Zrušiť</button></div></div></section>
-      <section><h3>Súbory na rozbor</h3><p class="n">Priečinok na serveri: ~/projekty/REA</p><pre id="sb"></pre></section>`);
+    $("#c").innerHTML = `<div class="r"><h2>${M}</h2><button class="b" id="z">Close</button></div>
+      <section class="r" id="st"><span class="o"></span><div style="flex:1"><p id="s1"></p><p class="n" id="s2" style="margin-top:2px"></p></div><button class="sw" id="sw" role="switch" aria-checked="false" aria-label="Turn ${M} on or off"></button></section><p id="hl" class="n" role="status" hidden></p>` + (V ? `
+      <section><h3>What this allows</h3><p class="n">Qwen4 may read and change files and run commands in these projects. This applies to all chats until you turn it off. It edits the originals; say "undo the last change" to revert.</p><pre id="sp"></pre><p class="n">It cannot reach other projects, passwords or the internet. It does not deploy applications.</p></section>
+      <section><h3>Recent activity</h3><pre id="sc" tabindex="0"></pre></section>` : H ? `
+      <section id="nova"><label class="k" for="pr" style="margin-top:0">Project</label><select id="pr"></select><label class="k" for="ul">What should it do</label><textarea id="ul" maxlength="20000"></textarea><div class="r" style="margin-top:8px"><button class="b hl" id="go">Start task</button><button class="b" id="zm">Show changes</button></div><p class="n">It works on a copy of the project. The original changes only when you accept.</p></section>
+      <section id="roz" hidden><div class="r"><h3 id="rn"></h3></div><pre id="rt" tabindex="0"></pre><div class="r" style="margin-top:8px"><button class="b hl" id="ano">Accept into original</button><button class="b" id="nie">Discard changes</button></div></section>
+      <section id="vy" hidden><div class="r"><h3 id="vn"></h3><button class="b" id="stp">Stop</button></div><pre id="vt" tabindex="0"></pre></section>` : `
+      <section><h3>How to use it</h3><p class="n">Choose the model ${Q} and write, for example: "Use REA to find out what is in firmware.zip."</p><p class="n">REA reads and analyses files. It can unpack firmware and read programs with Ghidra, including router programs. It does not run programs or control devices. Turning it off applies to Qwen4 only; the server service keeps running.</p></section>
+      <section id="pri"><h3>Add a file</h3><input type="file" id="fi" multiple hidden><div class="r" style="margin-top:8px"><button class="b hl" id="fb">Choose file</button><span class="n" style="margin:0">or drag it here</span></div>
+      <label class="k" for="li">Link the server downloads itself</label><div class="v"><input id="li" type="url" placeholder="https://" autocomplete="off"><button class="b" id="lb">Download</button></div><div id="pp" hidden><p class="n" id="pt" role="status"></p><div class="r"><progress id="pg" max="100"></progress><button class="b" id="px">Cancel</button></div></div></section>
+      <section><h3>Files to analyse</h3><p class="n">Folder on the server: /opt/ai/rea/targets</p><pre id="sb"></pre></section>`);
   }
   const text = (s, t) => { const e = $(s); if (e && e.textContent !== t) e.textContent = t; };
   function kresliPanel() {
     if (!$("#sw")) kostra();
     const H = okno === "hermes", [f, t] = svetlo(okno), V = okno === "server", on = V ? d?.server?.zapnuty : H ? d?.hermes?.zapnuty : d?.rea?.zapnuta;
     $("#st .o").className = "o " + f; text("#s1", t); $("#sw").setAttribute("aria-checked", String(!!on)); $("#sw").disabled = !!robim || !x;
-    text("#s2", xchyba || (H || V ? "" : x && !x.kluc ? "Najprv na serveri raz spusti: sudo bash ~/basalt-rtx40/stav/pripoj-rea.sh" : x?.posledny ? `Naposledy použitý nástroj: ${x.posledny.nastroj}` : "")); 
+    text("#s2", xchyba || (H || V ? "" : x && !x.kluc ? "First run once on the server: sudo bash ~/basalt-rtx40/stav/pripoj-rea.sh" : x?.posledny ? `Last tool used: ${x.posledny.nastroj}` : "")); 
     $("#hl").hidden = !(robim || hlaska); $("#hl").className = "n" + (zle && !robim ? " er" : ""); text("#hl", robim || hlaska);
     if (!x) return;
     if (V) {
-      text("#sp", x.projekty.map(p => p.nazov + (p.zapis ? "" : "  (len čítanie)")).join("\n") + "\n+ nové programy, ktoré vytvorí");
-      return text("#sc", x.cinnost.length ? x.cinnost.map(c => `${new Date(c.cas.replace(" ", "T") + "Z").toLocaleString("sk", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}  ${({ write_file: "zápis", edit_file: "úprava", run_command: "príkaz", undo_last_change: "vrátenie", read_file: "čítanie", search: "hľadanie", list_files: "zoznam súborov", list_projects: "zoznam projektov", create_project: "nový projekt", show_changes: "zoznam zmien", server_status: "stav servera", save_note: "zápisok", read_notes: "čítanie zápiskov" })[c.nastroj] || c.nastroj}  ${c.projekt}  ${c.co}${c.chyba ? "  (nepodarilo sa)" : ""}`).join("\n") : "Zatiaľ nič.");
+      text("#sp", x.projekty.map(p => p.nazov + (p.zapis ? "" : "  (read only)")).join("\n") + "\n+ new programs it creates");
+      return text("#sc", x.cinnost.length ? x.cinnost.map(c => `${new Date(c.cas.replace(" ", "T") + "Z").toLocaleString("en-GB", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}  ${({ write_file: "write", edit_file: "edit", run_command: "command", undo_last_change: "undo", read_file: "read", search: "search", list_files: "file list", list_projects: "project list", create_project: "new project", show_changes: "change list", server_status: "server status", save_note: "note", read_notes: "read notes" })[c.nastroj] || c.nastroj}  ${c.projekt}  ${c.co}${c.chyba ? "  (failed)" : ""}`).join("\n") : "Nothing yet.");
     }
     if (!H) {
-      const s = x.stahuje, bz = s?.stav === "bezi", mb = n => (n / 1e6).toFixed(1) + " MB", P = nahrava || (bz && { t: `Sťahujem ${s.nazov}: ${mb(s.bytes)}${s.spolu ? " z " + mb(s.spolu) : ""}`, v: s.spolu ? 100 * s.bytes / s.spolu : null });
+      const s = x.stahuje, bz = s?.stav === "bezi", mb = n => (n / 1e6).toFixed(1) + " MB", P = nahrava || (bz && { t: `Downloading ${s.nazov}: ${mb(s.bytes)}${s.spolu ? " of " + mb(s.spolu) : ""}`, v: s.spolu ? 100 * s.bytes / s.spolu : null });
       $("#pp").hidden = !P; $("#fb").disabled = !!nahrava; $("#lb").disabled = bz || !!robim;
       if (P) { text("#pt", P.t); P.v == null ? $("#pg").removeAttribute("value") : ($("#pg").value = P.v); }
-      if (stahujem && s && !bz) { stahujem = false; zle = s.stav === "chyba"; hlaska = zle ? s.chyba : `Súbor ${s.nazov} je na serveri.` + (s.stranka ? " Link však viedol na webovú stránku, nie priamo na súbor." : ""); $("#hl").hidden = false; $("#hl").className = "n" + (zle ? " er" : ""); text("#hl", hlaska); }
+      if (stahujem && s && !bz) { stahujem = false; zle = s.stav === "chyba"; hlaska = zle ? s.chyba : `The file ${s.nazov} is on the server.` + (s.stranka ? " The link led to a web page, though, not directly to a file." : ""); $("#hl").hidden = false; $("#hl").className = "n" + (zle ? " er" : ""); text("#hl", hlaska); }
       if (bz) stahujem = true;
-      text("#sb", x.subory.length ? x.subory.map(s => `${s.path.replace("/opt/ai/rea/targets/", "")}  (${s.bytes > 1e6 ? (s.bytes / 1e6).toFixed(1) + " MB" : Math.ceil(s.bytes / 1e3) + " kB"})`).join("\n") + (x.rozbalene.length ? "\n\nRozbalené:\n" + x.rozbalene.map(s => s.replace("/opt/ai/rea/targets/", "") + "/").join("\n") : "") : "Priečinok je prázdny."); return; }
+      text("#sb", x.subory.length ? x.subory.map(s => `${s.path.replace("/opt/ai/rea/targets/", "")}  (${s.bytes > 1e6 ? (s.bytes / 1e6).toFixed(1) + " MB" : Math.ceil(s.bytes / 1e3) + " kB"})`).join("\n") + (x.rozbalene.length ? "\n\nUnpacked:\n" + x.rozbalene.map(s => s.replace("/opt/ai/rea/targets/", "") + "/").join("\n") : "") : "The folder is empty."); return; }
     const b = x.bezi, pr = $("#pr"), m = x.projekty.map(p => p.nazov).join("\n");
     if (pr.dataset.m !== m) { const v = pr.value; pr.innerHTML = x.projekty.map(p => `<option>${esc(p.nazov)}</option>`).join(""); pr.dataset.m = m; if (v) pr.value = v; else if (x.posledna) pr.value = x.posledna.projekt; if (!pr.value) pr.selectedIndex = 0; }
     $("#go").disabled = !!robim || !!b || !on; $("#zm").disabled = !!robim || !!b || !x.projekty.find(p => p.nazov === pr.value)?.kopia;
     $("#roz").hidden = !rozdiel; $("#c").classList.toggle("sir", !!rozdiel);
-    if (rozdiel) { text("#rn", "Zmeny v projekte " + rozdiel.projekt); $("#ano").disabled = $("#nie").disabled = !!robim || !!b; $("#ano").hidden = rozdiel.skratene;
-      if ($("#rt").dataset.z !== rozdiel.zmeny) { $("#rt").dataset.z = rozdiel.zmeny; $("#rt").innerHTML = rozdiel.text.split("\n").map(l => /^\+(?!\+\+)/.test(l) ? `<span class="ad">${esc(l)}</span>` : /^-(?!--)/.test(l) ? `<span class="de">${esc(l)}</span>` : esc(l)).join("\n") + (rozdiel.skratene ? "\n\nZmeny sú príliš dlhé, prijmi ich v termináli." : ""); } }
+    if (rozdiel) { text("#rn", "Changes in project " + rozdiel.projekt); $("#ano").disabled = $("#nie").disabled = !!robim || !!b; $("#ano").hidden = rozdiel.skratene;
+      if ($("#rt").dataset.z !== rozdiel.zmeny) { $("#rt").dataset.z = rozdiel.zmeny; $("#rt").innerHTML = rozdiel.text.split("\n").map(l => /^\+(?!\+\+)/.test(l) ? `<span class="ad">${esc(l)}</span>` : /^-(?!--)/.test(l) ? `<span class="de">${esc(l)}</span>` : esc(l)).join("\n") + (rozdiel.skratene ? "\n\nThe changes are too long, accept them in the terminal." : ""); } }
     const l = x.posledna; $("#vy").hidden = !(b || l || x.vystup); $("#stp").hidden = !b; $("#stp").disabled = !!robim;
-    text("#vn", b ? `Pracuje: ${b.projekt}, ${cas(b.sekund)}` : l ? `Posledná úloha: ${l.projekt}, ` + (l.rc === 0 ? "hotová za " : l.rc === 143 ? "zastavená po " : "skončila chybou po ") + cas(l.trvalo) : "Výstup");
-    const vt = $("#vt"), dole = vt.scrollTop + vt.clientHeight > vt.scrollHeight - 30, prazdne = !vt.textContent; text("#vt", x.vystup || "Zatiaľ bez výstupu"); if (dole || prazdne) vt.scrollTop = vt.scrollHeight;
+    text("#vn", b ? `Working: ${b.projekt}, ${cas(b.sekund)}` : l ? `Last task: ${l.projekt}, ` + (l.rc === 0 ? "done in " : l.rc === 143 ? "stopped after " : "failed after ") + cas(l.trvalo) : "Output");
+    const vt = $("#vt"), dole = vt.scrollTop + vt.clientHeight > vt.scrollHeight - 30, prazdne = !vt.textContent; text("#vt", x.vystup || "No output yet"); if (dole || prazdne) vt.scrollTop = vt.scrollHeight;
   }
   async function obnovPanel() {
     const o = okno; if (o === "api") return; if (o === "stah") return nacitaj();
     try { const [a, b] = await Promise.all([fetch(base + "/stav", { signal: AbortSignal.timeout(12000) }).then(q => q.json()).catch(() => null), volaj(`/${o}/stav`)]); if (o !== okno) return; d = a; x = b; xchyba = ""; }
-    catch (e) { if (o !== okno) return; xchyba = e.message === "len pre správcu" ? "Ovládať ho môže len správca prihlásený v Open WebUI." : e.message; }
+    catch (e) { if (o !== okno) return; xchyba = e.message === "administrators only" ? "Only an administrator signed in to Open WebUI can control it." : e.message; }
     if ($("#m").classList.contains("x")) kresli();
   }
   async function sprav(popis, f) { if (robim) return; robim = popis; hlaska = ""; zle = false; kresli(); try { hlaska = (await f()) || ""; } catch (e) { hlaska = e.message; zle = true; } robim = ""; await obnovPanel(); }
-  if (!page) {   // kym je Server zapnuty, Qwen4 dostane nastroje na pracu v projektoch v kazdom rozhovore
+  if (!page) {   // while Server is on, Qwen4 gets the project tools in every chat
     const povodny = window.fetch;
     window.fetch = function (u, o) {
       try {
@@ -165,12 +165,12 @@
       return povodny.call(this, u, o);
     };
   }
-  async function napojServer() {   // pripoji nastroje v Open WebUI, zaroven obnovi ich zoznam
-    const j = async (p, t) => { const o = await fetch(p, { headers: wh(), ...(t ? { method: "POST", body: JSON.stringify(t) } : {}) }); if (!o.ok) throw Error("Open WebUI odmietlo nastavenie (" + o.status + ")"); return o.json(); };
+  async function napojServer() {   // connects the tools in Open WebUI and refreshes their list
+    const j = async (p, t) => { const o = await fetch(p, { headers: wh(), ...(t ? { method: "POST", body: JSON.stringify(t) } : {}) }); if (!o.ok) throw Error("Open WebUI rejected the setting (" + o.status + ")"); return o.json(); };
     const k = await volaj("/server/kluc"), c = (await j("/api/v1/configs/tool_servers")).TOOL_SERVER_CONNECTIONS || [];
-    await j("/api/v1/configs/tool_servers", { TOOL_SERVER_CONNECTIONS: [...c.filter(y => y.info?.id !== "most"), { url: k.url, path: "openapi.json", type: "openapi", auth_type: "bearer", headers: null, key: k.kluc, config: { enable: true, function_name_filter_list: "", access_grants: [{ principal_type: "user", principal_id: "*", permission: "read" }] }, info: { id: "most", name: "Server", description: "Práca v projektoch na serveri" } }] });
+    await j("/api/v1/configs/tool_servers", { TOOL_SERVER_CONNECTIONS: [...c.filter(y => y.info?.id !== "most"), { url: k.url, path: "openapi.json", type: "openapi", auth_type: "bearer", headers: null, key: k.kluc, config: { enable: true, function_name_filter_list: "", access_grants: [{ principal_type: "user", principal_id: "*", permission: "read" }] }, info: { id: "most", name: "Server", description: "Work in projects on the server" } }] });
   }
-  if (!page) {   // kym je REA zapnuta, prida sa jej nastroj ku kazdej sprave pre Qwen4
+  if (!page) {   // while REA is on, its tool is added to every message for Qwen4
     const povodny = window.fetch;
     window.fetch = function (u, o) {
       try {
@@ -182,55 +182,55 @@
       return povodny.call(this, u, o);
     };
   }
-  async function napojRea() {   // pripoji nastroj REA v Open WebUI
-    const j = async (p, t) => { const o = await fetch(p, { headers: wh(), ...(t ? { method: "POST", body: JSON.stringify(t) } : {}) }); if (!o.ok) throw Error("Open WebUI odmietlo nastavenie (" + o.status + ")"); return o.json(); };
-      await vezmiKluc(); if (!kluc) throw Error("Kľúč k serveru dostane len správca");
-      const c = (await j("/api/v1/configs/tool_servers")).TOOL_SERVER_CONNECTIONS || [], n = { url: "http://127.0.0.1:18093/rea", path: "openapi.json", type: "openapi", auth_type: "bearer", headers: null, key: kluc, config: { enable: true, function_name_filter_list: "", access_grants: [] }, info: { id: "rea", name: "REA", description: "Rozbor súborov a programov na serveri" } };
+  async function napojRea() {   // connects the REA tool in Open WebUI
+    const j = async (p, t) => { const o = await fetch(p, { headers: wh(), ...(t ? { method: "POST", body: JSON.stringify(t) } : {}) }); if (!o.ok) throw Error("Open WebUI rejected the setting (" + o.status + ")"); return o.json(); };
+      await vezmiKluc(); if (!kluc) throw Error("Only an administrator can get the server key");
+      const c = (await j("/api/v1/configs/tool_servers")).TOOL_SERVER_CONNECTIONS || [], n = { url: "http://127.0.0.1:18093/rea", path: "openapi.json", type: "openapi", auth_type: "bearer", headers: null, key: kluc, config: { enable: true, function_name_filter_list: "", access_grants: [] }, info: { id: "rea", name: "REA", description: "Analysis of files and programs on the server" } };
       await j("/api/v1/configs/tool_servers", { TOOL_SERVER_CONNECTIONS: [...c.filter(y => y.info?.id !== "rea"), n] });
   }
   function prepniNastroj() {
-    const o = okno, on = $("#sw").getAttribute("aria-checked") !== "true", m = o === "server" ? "prístup na server" : o === "hermes" ? "Hermesa" : "REA";
-    if (o === "hermes" && !on && x?.bezi && !confirm("Hermes práve pracuje. Vypnutím sa úloha zastaví. Vypnúť?")) return;
-    sprav((on ? "Zapínam " : "Vypínam ") + m + "…", async () => {
+    const o = okno, on = $("#sw").getAttribute("aria-checked") !== "true", m = o === "server" ? "server access" : o === "hermes" ? "Hermes" : "REA";
+    if (o === "hermes" && !on && x?.bezi && !confirm("Hermes is working. Turning it off stops the task. Turn off?")) return;
+    sprav((on ? "Turning on " : "Turning off ") + m + "…", async () => {
       if (o === "server") {
         if (on) await napojServer();
-        await volaj("/server/prepni", { zapnut: on }); return on ? "Hotovo. Píš modelu " + Q + ", napríklad: „vytvor projekt test“" : "Qwen4 už na server nemá prístup.";
+        await volaj("/server/prepni", { zapnut: on }); return on ? "Done. Write to " + Q + ", for example: create project test" : "Qwen4 no longer has access to the server.";
       }
       if (o === "hermes") { await volaj("/hermes/prepni", { zapnut: on }); return ""; }
-      if (on) { await volaj("/rea/prepni", { zapnut: true }); try { await napojRea(); } catch (e) { await volaj("/rea/prepni", { zapnut: false }); throw e; } return "REA je zapnutá, môžeš písať modelu " + Q + "."; }
-      await volaj("/rea/prepni", { zapnut: false }); return "REA je vypnutá.";
+      if (on) { await volaj("/rea/prepni", { zapnut: true }); try { await napojRea(); } catch (e) { await volaj("/rea/prepni", { zapnut: false }); throw e; } return "REA is on, you can write to " + Q + "."; }
+      await volaj("/rea/prepni", { zapnut: false }); return "REA is off.";
     });
   }
-  function otvor(k, b) { okno = k; odkial = b; x = null; xchyba = hlaska = ""; zle = false; rozdiel = null; $("#c").classList.remove("sir"); $("#c").innerHTML = ""; $("#c").setAttribute("aria-label", "Modely a API"); $("#m").classList.add("x"); kresli(); k === "api" ? (vezmiKluc(), nacitajExterne().then(() => { if (okno === "api") kresli(); })) : obnovPanel(); $("#z")?.focus(); }
+  function otvor(k, b) { okno = k; odkial = b; x = null; xchyba = hlaska = ""; zle = false; rozdiel = null; $("#c").classList.remove("sir"); $("#c").innerHTML = ""; $("#c").setAttribute("aria-label", "Models and API"); $("#m").classList.add("x"); kresli(); k === "api" ? (vezmiKluc(), nacitajExterne().then(() => { if (okno === "api") kresli(); })) : obnovPanel(); $("#z")?.focus(); }
   let nahrava = null, stahujem = false, xhr = null;
   async function nahraj(subory) {
     if (nahrava || !subory.length) return; const hot = [], chy = [];
     for (const f of subory) {
-      nahrava = { t: `Nahrávam ${f.name}`, v: 0 }; hlaska = ""; kresli();
+      nahrava = { t: `Uploading ${f.name}`, v: 0 }; hlaska = ""; kresli();
       try {
-        if (f.size > 4 * 2 ** 30) throw Error("je väčší ako 4 GB");
+        if (f.size > 4 * 2 ** 30) throw Error("is larger than 4 GB");
         hot.push(await new Promise((ok, nie) => {
           xhr = new XMLHttpRequest(); xhr.open("POST", base + "/rea/nahraj"); xhr.withCredentials = true; if (token()) xhr.setRequestHeader("Authorization", "Bearer " + token());
           xhr.setRequestHeader("Content-Type", "application/octet-stream"); xhr.setRequestHeader("X-Nazov", encodeURIComponent(f.name));
-          xhr.upload.onprogress = e => { nahrava = { t: `Nahrávam ${f.name}: ${(e.loaded / 1e6).toFixed(1)} z ${(e.total / 1e6).toFixed(1)} MB`, v: 100 * e.loaded / e.total }; if (okno === "rea" && $("#m").classList.contains("x")) kresli(); };
-          xhr.onload = () => { let j = {}; try { j = JSON.parse(xhr.responseText); } catch {} xhr.status === 200 ? ok(j.nazov) : nie(Error(j.chyba || "chyba " + xhr.status)); };
-          xhr.onerror = () => nie(Error("prenos sa prerušil (priečinok sa nahrať nedá)")); xhr.onabort = () => nie(Error("nahrávanie je zrušené")); xhr.send(f);
+          xhr.upload.onprogress = e => { nahrava = { t: `Uploading ${f.name}: ${(e.loaded / 1e6).toFixed(1)} of ${(e.total / 1e6).toFixed(1)} MB`, v: 100 * e.loaded / e.total }; if (okno === "rea" && $("#m").classList.contains("x")) kresli(); };
+          xhr.onload = () => { let j = {}; try { j = JSON.parse(xhr.responseText); } catch {} xhr.status === 200 ? ok(j.nazov) : nie(Error(j.chyba || "error " + xhr.status)); };
+          xhr.onerror = () => nie(Error("transfer interrupted (folders cannot be uploaded)")); xhr.onabort = () => nie(Error("upload cancelled")); xhr.send(f);
         }));
-      } catch (e) { chy.push(`${f.name}: ${e.message}`); if (e.message.includes("zrušené")) break; }
+      } catch (e) { chy.push(`${f.name}: ${e.message}`); if (e.message.includes("cancelled")) break; }
     }
-    nahrava = xhr = null; zle = !!chy.length; hlaska = [hot.length ? "Na serveri: " + hot.join(", ") + "." : "", chy.length ? "Nepodarilo sa: " + chy.join("; ") + "." : ""].filter(Boolean).join(" "); await obnovPanel();
+    nahrava = xhr = null; zle = !!chy.length; hlaska = [hot.length ? "On the server: " + hot.join(", ") + "." : "", chy.length ? "Failed: " + chy.join("; ") + "." : ""].filter(Boolean).join(" "); await obnovPanel();
   }
-  const ukazZmeny = n => sprav("Čítam zmeny…", async () => { const o = await volaj("/hermes/rozdiel", { projekt: n }); rozdiel = o.zmeny ? { ...o, projekt: n } : null; return o.zmeny ? "" : "V projekte " + n + " nie sú žiadne zmeny."; });
+  const ukazZmeny = n => sprav("Reading changes…", async () => { const o = await volaj("/hermes/rozdiel", { projekt: n }); rozdiel = o.zmeny ? { ...o, projekt: n } : null; return o.zmeny ? "" : "No changes in project " + n + "."; });
   const akcie = {
     fb: () => $("#fi").click(), px: () => xhr ? xhr.abort() : volaj("/rea/zrus", {}).catch(() => {}),
-    lb: () => { const u = $("#li").value.trim(); if (!/^https?:\/\/./i.test(u)) { hlaska = "Zadaj celý link, ktorý sa začína http:// alebo https://"; zle = true; kresli(); return $("#li").focus(); } sprav("Otváram link…", async () => { await volaj("/rea/stiahni", { link: u }); stahujem = true; $("#li").value = ""; return ""; }); },
+    lb: () => { const u = $("#li").value.trim(); if (!/^https?:\/\/./i.test(u)) { hlaska = "Enter a full link starting with http:// or https://"; zle = true; kresli(); return $("#li").focus(); } sprav("Opening link…", async () => { await volaj("/rea/stiahni", { link: u }); stahujem = true; $("#li").value = ""; return ""; }); },
     sw: prepniNastroj, zm: () => ukazZmeny($("#pr").value),
-    go: () => { const n = $("#pr").value, u = $("#ul").value.trim(); if (!u) { hlaska = "Napíš, čo má Hermes urobiť."; zle = true; kresli(); return $("#ul").focus(); } sprav("Zadávam úlohu…", async () => { await volaj("/hermes/uloha", { projekt: n, uloha: u }); rozdiel = null; $("#ul").value = ""; return "Hermes začal. Panel môžeš zavrieť, pracuje ďalej."; }); },
-    stp: () => sprav("Zastavujem…", async () => { await volaj("/hermes/zastav", {}); return "Úloha je zastavená. Rozrobené zmeny ostali v kópii."; }),
-    ano: () => sprav("Prenášam do originálu…", async () => { const o = await volaj("/hermes/prijmi", { projekt: rozdiel.projekt, zmeny: rozdiel.zmeny }); rozdiel = null; return o.sprava; }),
-    nie: () => { if (confirm("Zahodiť zmeny v kópii projektu " + rozdiel.projekt + "?")) sprav("Zahadzujem…", async () => { const o = await volaj("/hermes/zahod", { projekt: rozdiel.projekt }); rozdiel = null; return o.sprava; }); },
+    go: () => { const n = $("#pr").value, u = $("#ul").value.trim(); if (!u) { hlaska = "Write what Hermes should do."; zle = true; kresli(); return $("#ul").focus(); } sprav("Starting the task…", async () => { await volaj("/hermes/uloha", { projekt: n, uloha: u }); rozdiel = null; $("#ul").value = ""; return "Hermes has started. You can close the panel, it keeps working."; }); },
+    stp: () => sprav("Stopping…", async () => { await volaj("/hermes/zastav", {}); return "The task is stopped. Unfinished changes stay in the copy."; }),
+    ano: () => sprav("Applying to the original…", async () => { const o = await volaj("/hermes/prijmi", { projekt: rozdiel.projekt, zmeny: rozdiel.zmeny }); rozdiel = null; return o.sprava; }),
+    nie: () => { if (confirm("Discard the changes in the copy of project " + rozdiel.projekt + "?")) sprav("Discarding…", async () => { const o = await volaj("/hermes/zahod", { projekt: rozdiel.projekt }); rozdiel = null; return o.sprava; }); },
   };
-  // ---------------------------------------------------------------- kto je prihlaseny: na prihlasovacej stranke lista svieti, ale nic neotvori; bezny ucet nevidi spravcovske tlacidla
+  // ---------------------------------------------------------------- who is signed in: on the login page the bar is visible but inactive
   let ja = null, cestaJa = "";
   const neprihlaseny = () => location.pathname.startsWith("/auth");
   function rolaUI() { const adm = true; for (const id of ["#s", "#h", "#e", "#i"]) { const e = $(id); if (e) e.hidden = !adm; } host.classList.toggle("na", !page && neprihlaseny()); }
@@ -241,7 +241,7 @@
     rolaUI();
   }
   if (!page) { setInterval(() => { if (location.pathname !== cestaJa) ktoSom(); else rolaUI(); }, 1000); setInterval(ktoSom, 60000); }
-  // ---------------------------------------------------------------- terminal Qwen4 pevne nad polickom na spravu
+  // ---------------------------------------------------------------- Qwen4 terminal fixed above the message box
   const DOCK = { on: (() => { try { return localStorage.qwenTerminal === "1"; } catch { return false; } })(), el: null, sr: null, text: null, err: "", siet: null, min: false, admin: false, projekty: null };
   function lampaTm() { const o = $("#tm .o"); if (o) o.className = "o " + (DOCK.on ? (DOCK.siet?.zap ? "bezi" : "zlta") : ""); }
   function dockStav(on) { DOCK.on = on; try { localStorage.qwenTerminal = on ? "1" : "0"; } catch {} dockUmiestni(); if (on) dockObnov(); lampaTm(); }
@@ -259,7 +259,7 @@
       label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
       pre{margin:0;height:170px;overflow:auto;font:12px/1.5 ui-monospace,monospace;background:var(--box);padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
       .min pre{display:none}.min .h{border-bottom:0}.ci{display:flex;gap:6px;padding:6px 8px;border-top:1px solid var(--ln)}.ci select{font:12px ui-monospace,monospace;background:var(--box);color:inherit;border:1px solid var(--ln);border-radius:6px;padding:4px 6px;max-width:42%}.ci input{flex:1;min-width:0;font:12px ui-monospace,monospace;background:var(--box);border:1px solid var(--ln);border-radius:6px;padding:5px 8px;color:inherit}.ci button{padding:1px 10px}.min .ci{display:none}[hidden]{display:none}
-    </style><div class="w"><div class="h"><span class="o"></span><b>Terminál Qwen4</b><span class="n" id="n"></span><label>Sieť<button class="sw" id="sw" role="switch" aria-checked="false" aria-label="Sieť pre príkazy zapnúť alebo vypnúť"></button></label><button id="mn" title="Zbaliť alebo rozbaliť">–</button><button id="x" title="Skryť terminál">✕</button></div><pre id="p" tabindex="0"></pre><div class="ci" id="cir"><select id="cp" hidden title="Projekt"></select><input id="ci" placeholder="napíš príkaz a stlač Enter" autocomplete="off" spellcheck="false"><button id="cg" title="Spustiť">▶</button></div></div>`;
+    </style><div class="w"><div class="h"><span class="o"></span><b>Qwen4 terminal</b><span class="n" id="n"></span><label>Network<button class="sw" id="sw" role="switch" aria-checked="false" aria-label="Turn network for commands on or off"></button></label><button id="mn" title="Collapse or expand">–</button><button id="x" title="Hide terminal">✕</button></div><pre id="p" tabindex="0"></pre><div class="ci" id="cir"><select id="cp" hidden title="Project"></select><input id="ci" placeholder="type a command and press Enter" autocomplete="off" spellcheck="false"><button id="cg" title="Run">▶</button></div></div>`;
     sr.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.preventDefault(); e.stopPropagation();
       if (b.id === "x") dockStav(false);
       else if (b.id === "mn") { DOCK.min = !DOCK.min; dockKresli(); }
@@ -295,7 +295,7 @@
     const i = DOCK.sr && DOCK.sr.getElementById("ci"); if (!i) return; const c = i.value.trim(); if (!c) return;
     const adm = !ja || ja.role === "admin"; let kam, telo;
     if (adm) { kam = "/server/prikaz"; telo = { command: c }; }
-    else { const cp = DOCK.sr.getElementById("cp"); const pr = cp && cp.value; if (!pr) { DOCK.err = "Vyber projekt."; return dockKresli(); } kam = "/server/mojprikaz"; telo = { project: pr, command: c }; }
+    else { const cp = DOCK.sr.getElementById("cp"); const pr = cp && cp.value; if (!pr) { DOCK.err = "Choose a project."; return dockKresli(); } kam = "/server/mojprikaz"; telo = { project: pr, command: c }; }
     i.value = ""; i.disabled = true;
     try { await volaj(kam, telo); if (!adm) DOCK.projekty = null; } catch (e) { DOCK.err = e.message; }
     i.disabled = false; i.focus(); dockObnov();
@@ -303,19 +303,19 @@
   async function dockObnov() {
     if (!DOCK.on || !DOCK.el?.isConnected) return;
     try { const m = await volaj("/server/moj"); DOCK.siet = m.siet; DOCK.text = m.text; DOCK.admin = m.admin; DOCK.err = ""; if (!m.admin && DOCK.projekty == null) { try { DOCK.projekty = (await volaj("/server/mojeprojekty")).projekty || []; } catch {} } }
-    catch (e) { DOCK.err = e.message === "len pre správcu" ? "Terminál vidí len správca prihlásený v Open WebUI." : e.message; }
+    catch (e) { DOCK.err = e.message === "administrators only" ? "Only an administrator signed in to Open WebUI sees the terminal." : e.message; }
     dockKresli(); lampaTm();
   }
   function dockKresli() {
     const sr = DOCK.sr; if (!sr) return; const z = DOCK.siet || { zap: false, zbyva: 0 }, q = s => sr.getElementById(s);
     sr.querySelector(".w").classList.toggle("min", DOCK.min); q("mn").textContent = DOCK.min ? "+" : "–";
     const adm = !ja || ja.role === "admin"; const cir = q("cir"); if (cir) cir.hidden = false;
-    const cp = q("cp"); if (cp) { cp.hidden = adm; const L = DOCK.projekty || []; const key = L.join("|"); if (!adm && cp.dataset.k !== key) { cp.dataset.k = key; cp.innerHTML = L.length ? L.map(p => `<option>${p}</option>`).join("") : `<option value="">(žiadne projekty)</option>`; } }
-    const ci = q("ci"); if (ci) ci.placeholder = adm ? "napíš príkaz a stlač Enter (celý server)" : "príkaz v projekte a stlač Enter";
+    const cp = q("cp"); if (cp) { cp.hidden = adm; const L = DOCK.projekty || []; const key = L.join("|"); if (!adm && cp.dataset.k !== key) { cp.dataset.k = key; cp.innerHTML = L.length ? L.map(p => `<option>${p}</option>`).join("") : `<option value="">(no projects)</option>`; } }
+    const ci = q("ci"); if (ci) ci.placeholder = adm ? "type a command and press Enter (whole server)" : "command in the project, then Enter";
     sr.querySelector(".o").className = "o " + (DOCK.err ? "chyba" : z.zap ? "bezi" : "zlta");
-    q("n").textContent = DOCK.err || (z.zap ? `sieť ZAPNUTÁ, sama sa vypne o ${Math.max(1, Math.ceil(z.zbyva / 60))} min` : "príkazy v ohrade, bez internetu");
+    q("n").textContent = DOCK.err || (z.zap ? `network ON, turns itself off in ${Math.max(1, Math.ceil(z.zbyva / 60))} min` : "sandboxed commands, no internet");
     const sw = q("sw"); sw.setAttribute("aria-checked", z.zap ? "true" : "false"); sw.disabled = !!DOCK.err;
-    const p = q("p"), tx = DOCK.err ? "" : (DOCK.text || "Zatiaľ žiadne príkazy. Keď Qwen4 (" + Q + ") niečo spustí na serveri, uvidíš to tu.");
+    const p = q("p"), tx = DOCK.err ? "" : (DOCK.text || "No commands yet. When Qwen4 (" + Q + ") runs something on the server, you will see it here.");
     if (p.dataset.t !== tx) { const dole = !p.dataset.v || p.scrollTop + p.clientHeight >= p.scrollHeight - 30; p.textContent = tx; p.dataset.t = tx; if (dole) { p.scrollTop = p.scrollHeight; p.dataset.v = 1; } }
   }
   if (!page) {
@@ -324,17 +324,17 @@
     addEventListener("resize", dockUmiestni, { passive: true });
     addEventListener("scroll", dockUmiestni, { passive: true, capture: true });
   }
-  let cak = null, hotovo = 0;   // oznam pocas prepinania s odpoctom
+  let cak = null, hotovo = 0;   // notice with countdown while switching
   function oznam() {
     const p = d?.prepinac, e = $("#w"), t = Date.now();
     if (p?.pripaja) {
       const z = t - p.sekund * 1000;
       if (!cak || cak.m !== p.pripaja) cak = { m: p.pripaja, z, n: d }; else if (cak.n !== d) { cak.n = d; if (p.sekund) cak.z = z; }
       const s = (t - cak.z) / 1000, zost = Math.round(p.odhad - s);
-      const txt = zost > 3 ? `Počkaj ešte asi ${zost} s` : "Už to bude, ešte chvíľu…";
-      e.className = "x"; $("#w b").textContent = "Prepínam na " + p.pripaja; $("#w p").textContent = txt + ". Správu môžeš napísať, odpovie po pripojení."; $("#w span").style.width = Math.min(96, 100 * s / p.odhad) + "%"; hotovo = 0;
+      const txt = zost > 3 ? `About ${zost} s to go` : "Almost there, just a moment…";
+      e.className = "x"; $("#w b").textContent = "Switching to " + p.pripaja; $("#w p").textContent = txt + ". You can type your message, it will be answered once connected."; $("#w span").style.width = Math.min(96, 100 * s / p.odhad) + "%"; hotovo = 0;
     } else if (cak) {
-      if (p?.pripojeny || p?.chyba) { const ok = p.pripojeny === cak.m; e.className = ok ? "x h" : "x"; $("#w b").textContent = ok ? "Pripojený: " + cak.m : "Model sa nepripojil"; $("#w p").textContent = ok ? "Hotovo, môžeš písať." : p.chyba || "Skús ho vybrať znova."; $("#w span").style.width = "0"; hotovo = t + (ok ? 4000 : 12000); cak = null; }
+      if (p?.pripojeny || p?.chyba) { const ok = p.pripojeny === cak.m; e.className = ok ? "x h" : "x"; $("#w b").textContent = ok ? "Connected: " + cak.m : "Model did not connect"; $("#w p").textContent = ok ? "Done, you can write." : p.chyba || "Try selecting it again."; $("#w span").style.width = "0"; hotovo = t + (ok ? 4000 : 12000); cak = null; }
     } else if (hotovo && t > hotovo) { e.className = ""; hotovo = 0; }
   }
   setInterval(oznam, 500);
@@ -347,47 +347,47 @@
   }
   function externeHtml() {
     const L = externe || [];
-    return `<section><h3>Externé AI (OpenAI API)</h3><p class="n">Pripoj ďalší model cez OpenAI-kompatibilné API (napr. iné AI). Objaví sa v zozname modelov; pridaj koľko treba.</p>`
-      + (L.length ? L.map(u => `<div class="v" style="margin-top:6px"><code>${esc(u)}</code><button class="b" data-exr="${esc(u)}">Odstrániť</button></div>`).join("") : `<p class="n">Zatiaľ žiadne externé pripojenie.</p>`)
-      + `<label class="k" for="exs">Poskytovateľ</label><select id="exs"><option value="">Vlastné (zadám adresu)</option><option value="https://api.openai.com/v1">OpenAI</option><option value="https://openrouter.ai/api/v1">OpenRouter</option><option value="https://api.groq.com/openai/v1">Groq</option><option value="https://api.mistral.ai/v1">Mistral</option><option value="https://api.deepseek.com/v1">DeepSeek</option><option value="https://api.together.xyz/v1">Together AI</option><option value="https://generativelanguage.googleapis.com/v1beta/openai">Google Gemini</option></select>`
-      + `<label class="k" for="exu">Adresa (Base URL)</label><div class="v"><input id="exu" type="url" placeholder="https://api.provider.com/v1" autocomplete="off"></div>`
-      + `<label class="k" for="exk">API kľúč</label><div class="v"><input id="exk" type="password" placeholder="kľúč poskytovateľa" autocomplete="off"></div>`
-      + `<div class="r" style="margin-top:8px"><button class="b hl" id="exg">Pridať externé AI</button></div></section>`;
+    return `<section><h3>External AI (OpenAI API)</h3><p class="n">Connect another model through an OpenAI-compatible API. It appears in the model list; add as many as you need.</p>`
+      + (L.length ? L.map(u => `<div class="v" style="margin-top:6px"><code>${esc(u)}</code><button class="b" data-exr="${esc(u)}">Remove</button></div>`).join("") : `<p class="n">No external connections yet.</p>`)
+      + `<label class="k" for="exs">Provider</label><select id="exs"><option value="">Custom (I will enter the address)</option><option value="https://api.openai.com/v1">OpenAI</option><option value="https://openrouter.ai/api/v1">OpenRouter</option><option value="https://api.groq.com/openai/v1">Groq</option><option value="https://api.mistral.ai/v1">Mistral</option><option value="https://api.deepseek.com/v1">DeepSeek</option><option value="https://api.together.xyz/v1">Together AI</option><option value="https://generativelanguage.googleapis.com/v1beta/openai">Google Gemini</option></select>`
+      + `<label class="k" for="exu">Address (Base URL)</label><div class="v"><input id="exu" type="url" placeholder="https://api.provider.com/v1" autocomplete="off"></div>`
+      + `<label class="k" for="exk">API key</label><div class="v"><input id="exk" type="password" placeholder="provider key" autocomplete="off"></div>`
+      + `<div class="r" style="margin-top:8px"><button class="b hl" id="exg">Add external AI</button></div></section>`;
   }
   async function pridajExterne() {
     const uu = $("#exu"), kk = $("#exk"); if (!uu) return; const u = uu.value.trim(), k = kk.value.trim();
-    if (!/^https?:\/\/./i.test(u)) { sprava = "Zadaj platnú adresu, napr. https://api.provider.com/v1"; return kresli(); }
-    if (robi) return; robi = true; sprava = "Pripájam…"; kresli();
+    if (!/^https?:\/\/./i.test(u)) { sprava = "Enter a valid address, e.g. https://api.provider.com/v1"; return kresli(); }
+    if (robi) return; robi = true; sprava = "Connecting…"; kresli();
     try {
       const c = await (await fetch("/openai/config", { headers: wh() })).json();
       const U = [...(c.OPENAI_API_BASE_URLS || [])], K = [...(c.OPENAI_API_KEYS || [])], C = { ...(c.OPENAI_API_CONFIGS || {}) };
       U.push(u); K.push(k); C[U.length - 1] = { enable: true };
       const o = await fetch("/openai/config/update", { method: "POST", headers: wh(), body: JSON.stringify({ ENABLE_OPENAI_API: true, OPENAI_API_BASE_URLS: U, OPENAI_API_KEYS: K, OPENAI_API_CONFIGS: C }) });
-      if (!o.ok) throw Error("Open WebUI odmietlo nastavenie (" + o.status + ")");
-      await nacitajExterne(); sprava = "Externé AI pripojené. V zozname modelov sa objaví po chvíli.";
+      if (!o.ok) throw Error("Open WebUI rejected the setting (" + o.status + ")");
+      await nacitajExterne(); sprava = "External AI connected. It will appear in the model list shortly.";
     } catch (e) { sprava = e.message; }
     robi = false; kresli();
   }
   async function odstranExterne(url) {
-    if (robi) return; robi = true; sprava = "Odstraňujem…"; kresli();
+    if (robi) return; robi = true; sprava = "Removing…"; kresli();
     try {
       const c = await (await fetch("/openai/config", { headers: wh() })).json();
       const oldU = c.OPENAI_API_BASE_URLS || [], oldK = c.OPENAI_API_KEYS || [], oldC = c.OPENAI_API_CONFIGS || {};
       const U = [], K = [], C = {};
       oldU.forEach((u, i) => { if (u === url) return; C[U.length] = oldC[i] ?? oldC[u] ?? { enable: true }; U.push(u); K.push(oldK[i] ?? ""); });
       const o = await fetch("/openai/config/update", { method: "POST", headers: wh(), body: JSON.stringify({ ENABLE_OPENAI_API: true, OPENAI_API_BASE_URLS: U, OPENAI_API_KEYS: K, OPENAI_API_CONFIGS: C }) });
-      if (!o.ok) throw Error("Open WebUI odmietlo nastavenie (" + o.status + ")");
-      await nacitajExterne(); sprava = "Odstránené.";
+      if (!o.ok) throw Error("Open WebUI rejected the setting (" + o.status + ")");
+      await nacitajExterne(); sprava = "Removed.";
     } catch (e) { sprava = e.message; }
     robi = false; kresli();
   }
   const wh = () => ({ ...(token() ? { Authorization: "Bearer " + token() } : {}), "Content-Type": "application/json" });
-  async function skontroluj() {   // je Open WebUI napojene na prepinac?
+  async function skontroluj() {   // is Open WebUI connected to the switcher?
     if (page || overene || location.pathname.startsWith("/auth")) return;
     try { const g = await fetch("/openai/config", { headers: wh() }); if (g.ok) { overene = true; treba = !(await g.json()).OPENAI_API_BASE_URLS.includes(R); kresli();
       if (treba && !localStorage.prepinacZapnuty) { localStorage.prepinacZapnuty = "1"; await nacitaj(); zapniPrepinac(); } } } catch {}
   }
-  async function opravPredvoleny() {   // stare polozky "ai_model_switcher.*" uz neexistuju
+  async function opravPredvoleny() {   // old "ai_model_switcher.*" entries no longer exist
     const stary = x => typeof x === "string" && x.startsWith("ai_model_switcher."), novy = d?.prepinac.pripojeny || d?.prepinac.pripaja || "Qwen4-35B-A3B";
     try {
       const o = await fetch("/api/v1/users/user/settings", { headers: wh() }), n = (o.ok && (await o.json())) || {}, ui = n.ui || {};
@@ -405,12 +405,12 @@
       const o = await fetch("/openai/config/update", { method: "POST", headers: wh(), body: JSON.stringify({ ENABLE_OPENAI_API: true, OPENAI_API_BASE_URLS: U, OPENAI_API_KEYS: K, OPENAI_API_CONFIGS: C }) }); if (!o.ok) throw 0;
       const f = await fetch("/api/v1/functions/", { headers: wh() }); if (f.ok && (await f.json()).some(x => x.id === "ai_model_switcher" && x.is_active)) await fetch("/api/v1/functions/id/ai_model_switcher/toggle", { method: "POST", headers: wh() });
       await opravPredvoleny(); treba = false; location.reload();
-    } catch { otvor("api", $("#a")); sprava = "Prepínač sa nepodarilo zapnúť. Skús obnoviť stránku a znova."; }
+    } catch { otvor("api", $("#a")); sprava = "The switcher could not be enabled. Reload the page and try again."; }
     robi = false; kresli();
   }
-  document.addEventListener("click", e => {   // vyber modelu v roletke
+  document.addEventListener("click", e => {   // model selection in the dropdown
     const m = e.target.closest?.("[data-arrow-selected][data-value]")?.dataset.value, nejde = m && d?.prepinac.neidu?.[m];
-    if (nejde && !page) { $("#nm b").textContent = m + " sa nedá spustiť"; $("#nm p").textContent = nejde + " Vyber iný model."; $("#nmo").hidden = true; $("#nmz").textContent = "Rozumiem"; $("#nm").hidden = false; return; }
+    if (nejde && !page) { $("#nm b").textContent = m + " cannot be started"; $("#nm p").textContent = nejde + " Choose another model."; $("#nmo").hidden = true; $("#nmz").textContent = "OK"; $("#nm").hidden = false; return; }
     if (!m || page || treba || !d?.prepinac.modely.includes(m) || m === d.prepinac.pripojeny) return;
     fetch(base + "/prepni", { method: "POST", headers: wh(), credentials: "include", body: JSON.stringify({ model: m }) }).then(o => { if (o.ok) { d.prepinac.pripaja = m; d.prepinac.pripojeny = null; d.prepinac.chyba = null; d.prepinac.sekund = 0; d.prepinac.odhad = d.prepinac.casy?.[m] ?? 60; kresli(); oznam(); } }).catch(() => {});
   }, true);
@@ -418,7 +418,7 @@
   async function kopiruj(b) {
     const t = b.dataset.k; let ok = false;
     try { await navigator.clipboard.writeText(t); ok = true; } catch { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; $("#c").append(a); a.select(); ok = document.execCommand("copy"); a.remove(); }
-    b.textContent = ok ? "Skopírované" : "Nejde"; setTimeout(() => (b.textContent = "Kopírovať"), 1500);
+    b.textContent = ok ? "Copied" : "Failed"; setTimeout(() => (b.textContent = "Copy"), 1500);
   }
   r.addEventListener("click", e => { const b = e.target.closest("button");
     if (e.target.id === "m" && !page) return zavri(); if (!b) return; if (!page && neprihlaseny() && b.closest("#p")) return;
@@ -426,15 +426,15 @@
   r.addEventListener("keydown", e => { if (e.target.id === "li" && e.key === "Enter") akcie.lb(); });
   for (const t of ["dragenter", "dragover", "dragleave", "drop"]) host.addEventListener(t, e => { if (page || !$("#m").classList.contains("x")) return; e.preventDefault(); e.stopPropagation(); const p = $("#pri"); if (!p) return; p.classList.toggle("nad", t === "dragenter" || t === "dragover"); if (t === "drop") nahraj([...e.dataTransfer.files]); });
   r.addEventListener("change", e => { if (e.target.id === "fi") { const f = [...e.target.files]; e.target.value = ""; return nahraj(f); } if (e.target.id === "pr") { rozdiel = null; hlaska = ""; kresli(); } if (e.target.id === "exs") { const i = $("#exu"); if (i && e.target.value) i.value = e.target.value; } });
-  for (const t of ["keydown", "keyup", "keypress", "paste"]) host.addEventListener(t, e => { if (e.key !== "Escape") e.stopPropagation(); });   // skratky Open WebUI nesmu brat pismena z panela
+  for (const t of ["keydown", "keyup", "keypress", "paste"]) host.addEventListener(t, e => { if (e.key !== "Escape") e.stopPropagation(); });   // Open WebUI shortcuts must not steal keys from the panel
   document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#m").classList.contains("x")) zavri(); });
-  // Prehliadac si vie po aktualizacii Open WebUI nechat staru stranku; prihlasenie v nej nefunguje. Zistime to a nacitame novu.
+  // After an Open WebUI update the browser may keep the old page where sign-in fails; detect that and load the new one.
   async function staraStranka() {
     if (page) return;
     try {
       const vzor = /entry\/start\.[\w-]+\.js/, o = await fetch("/", { cache: "no-store" }), nova = o.ok && (await o.text()).match(vzor)?.[0], moja = document.documentElement.innerHTML.match(vzor)?.[0];
       if (!nova || !moja || nova === moja) return;
-      if (Date.now() - (+localStorage.widgetObnova || 0) < 60000) return;   // najviac raz za minutu
+      if (Date.now() - (+localStorage.widgetObnova || 0) < 60000) return;   // at most once a minute
       localStorage.widgetObnova = Date.now();
       for (const r of (await navigator.serviceWorker?.getRegistrations?.()) || []) await r.unregister();
       await Promise.all(["/", "/auth", location.pathname + location.search].map(u => fetch(u, { cache: "reload" }).catch(() => {})));

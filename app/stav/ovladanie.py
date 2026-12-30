@@ -32,25 +32,25 @@ def h_stav():
     b = bezi()
     return {"zapnuty": h_on(), "bezi": b and {**b, "sekund": round(time.time() - b["od"])}, "posledna": citaj(BASE + "/.posledna"), "projekty": projekty(), "vystup": re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", v)}
 def projekt(n):
-    if n not in [p["nazov"] for p in projekty()]: raise Zle("Neznámy projekt")
+    if n not in [p["nazov"] for p in projekty()]: raise Zle("Unknown project")
     return n
 def prikaz(*a, t=240):
     r = subprocess.run([AGENT, *a], capture_output=True, stdin=subprocess.DEVNULL, timeout=t)
-    if r.returncode: raise Zle((r.stderr or r.stdout).decode(errors="replace").strip()[-600:] or "Príkaz zlyhal")
+    if r.returncode: raise Zle((r.stderr or r.stdout).decode(errors="replace").strip()[-600:] or "Command failed")
     return r.stdout
 def h_uloha(n, u):
     global spustam
     u = str(u).strip(); projekt(n)
-    if not h_on(): raise Zle("Hermes je vypnutý")
-    if not u or len(u) > 20000 or "\0" in u: raise Zle("Napíš úlohu (najviac 20 000 znakov)")
+    if not h_on(): raise Zle("Hermes is off")
+    if not u or len(u) > 20000 or "\0" in u: raise Zle("Write a task (at most 20,000 characters)")
     os.makedirs(BASE, mode=0o700, exist_ok=True)
     with hz:
-        if bezi() or time.time() - spustam < 3: raise Zle("Hermes už pracuje na inej úlohe")
+        if bezi() or time.time() - spustam < 3: raise Zle("Hermes is already working on another task")
         spustam = time.time(); p = subprocess.Popen([AGENT, n, u], stdin=subprocess.DEVNULL, stdout=open(LOG, "wb"), stderr=subprocess.STDOUT, cwd=H, start_new_session=True)
     threading.Thread(target=p.wait, daemon=True).start()
     for _ in range(20):
         if bezi(): return {"ok": True}
-        if p.poll() is not None: raise Zle(open(LOG, errors="replace").read()[-600:].strip() or "Úloha sa nespustila")
+        if p.poll() is not None: raise Zle(open(LOG, errors="replace").read()[-600:].strip() or "The task did not start")
         time.sleep(.1)
     return {"ok": True}
 def h_zastav():
@@ -58,25 +58,25 @@ def h_zastav():
     if b:
         os.kill(b["pid"], signal.SIGTERM); t = time.time()
         while bezi() and time.time() - t < 15: time.sleep(.2)
-        if bezi(): raise Zle("Úlohu sa nepodarilo zastaviť")
+        if bezi(): raise Zle("Could not stop the task")
     return {"ok": True}
 def h_prepni(z):
     if z:
-        if not os.access(AGENT, os.X_OK): raise Zle("Hermes na serveri nie je nainštalovaný")
+        if not os.access(AGENT, os.X_OK): raise Zle("Hermes is not installed on the server")
         if os.path.exists(VYP): os.unlink(VYP)
     else: open(VYP, "w").close(); h_zastav()
     return {"zapnuty": h_on()}
 def h_rozdiel(n):
-    d = prikaz("rozdiel", projekt(n)); o = open(f"{BASE}/{n}/ukazane").read() if d.strip() != b"Ziadne zmeny." else None
+    d = prikaz("rozdiel", projekt(n)); o = open(f"{BASE}/{n}/ukazane").read() if d.strip() != b"No changes." else None
     return {"zmeny": o, "text": d[:300000].decode(errors="replace"), "skratene": len(d) > 300000}
 def h_prijmi(n, o):
     try: s = open(f"{BASE}/{projekt(n)}/ukazane").read()
     except OSError: s = None
-    if not o or s != o: raise Zle("Zmeny sa medzitým zmenili, pozri si ich znova")
+    if not o or s != o: raise Zle("The changes have changed meanwhile, review them again")
     v = prikaz("prijmi", n).decode(errors="replace").strip()
-    if not v.startswith("Zmeny su v originali"): raise Zle(v)
-    return {"ok": True, "sprava": "Zmeny sú v origináli (nezapísané v gite)."}
-def h_zahod(n): prikaz("zahod", projekt(n)); return {"ok": True, "sprava": "Kópia je zahodená, originál sa nezmenil."}
+    if not v.startswith("Changes are in the original"): raise Zle(v)
+    return {"ok": True, "sprava": "Changes are in the original (not committed in git)."}
+def h_zahod(n): prikaz("zahod", projekt(n)); return {"ok": True, "sprava": "The copy was discarded, the original is unchanged."}
 
 # ---------------------------------------------------------------- REA
 # Nastroje, ktore spustaju programy alebo ovladaju zariadenia a prehliadace, Qwen4 nedostane. Ostava rozbor suborov.
@@ -114,7 +114,7 @@ class Mcp:
                 elif not r and b:
                     x = json.loads("\n".join(b)); b = []
                     if x.get("id") == d["id"] and ("result" in x or "error" in x): return s.vysl(x)
-        raise Zle("REA nedokončila odpoveď")
+        raise Zle("REA did not finish its answer")
     def necinna(s):
         while True:
             time.sleep(20)
@@ -140,10 +140,10 @@ class Mcp:
                     finally: s.t = time.time()
                 except urllib.error.HTTPError as e:
                     s.ok = False
-                    if e.code in (401, 403): raise Zle("REA odmietla kľúč")
-                    if e.code == 503: raise Zle("REA má obsadené všetky pripojenia, skús to o pár minút")
-                    if pokus or e.code not in (400, 404): raise Zle("REA vrátila chybu %d" % e.code)
-                except (urllib.error.URLError, OSError) as e: s.ok = False; raise Zle("REA neodpovedá: %s" % e)
+                    if e.code in (401, 403): raise Zle("REA rejected the key")
+                    if e.code == 503: raise Zle("All REA connections are busy, try again in a few minutes")
+                    if pokus or e.code not in (400, 404): raise Zle("REA returned error %d" % e.code)
+                except (urllib.error.URLError, OSError) as e: s.ok = False; raise Zle("REA is not responding: %s" % e)
     def zoznam(s):
         if s.nastroje: return s.nastroje
         o, c = {}, None
@@ -161,7 +161,7 @@ def r_stav(plne=False):
     return d
 def r_prepni(z):
     if z:
-        if not r_kluc(): raise Zle("Chýba kľúč REA. Na serveri spusti: sudo bash ~/basalt-rtx40/stav/pripoj-rea.sh")
+        if not r_kluc(): raise Zle("REA key is missing. On the server run: sudo bash ~/basalt-rtx40/stav/pripoj-rea.sh")
         M.nastroje = None; M.zoznam(); open(REAON, "w").close(); M.chyba = None
     else:
         if r_on(): os.unlink(REAON)
@@ -185,10 +185,10 @@ ROZB = CIELE + "/rozbalene"; NAST = "/opt/ai/rea/nastroje"; CACHE = H + "/rea-na
 def strom():
     for p in (NAST, H + "/rea-nastroje/strom"):
         if os.path.isdir(p + "/ghidra-12.1.4"): return p
-    raise Zle("Ghidra na serveri nie je pripravená")
+    raise Zle("Ghidra is not set up on the server")
 def ciel(p):
     r = os.path.realpath(os.path.join(CIELE, str(p or "")))
-    if not r.startswith(os.path.realpath(CIELE) + "/") or not os.path.exists(r): raise Zle("Súbor nie je v priečinku %s, pozri rea_files" % CIELE)
+    if not r.startswith(os.path.realpath(CIELE) + "/") or not os.path.exists(r): raise Zle("The file is not in folder %s, see rea_files" % CIELE)
     return r
 def ohrada(*a): return ["nice", "-n", "10", "bwrap", "--unshare-all", "--die-with-parent", "--clearenv", "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/sbin", "/sbin", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64", "--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache",
     "--ro-bind", "/etc/passwd", "/etc/passwd", "--ro-bind", "/etc/alternatives", "/etc/alternatives", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", H, "--ro-bind", strom(), NAST, "--setenv", "LANG", "C.UTF-8", "--setenv", "HOME", H, *a]
@@ -197,7 +197,7 @@ def praca(k, f, cakaj=90):
     with tz:
         p = PRACE.get(k)
         if not p:
-            if sum(not x["hotovo"].is_set() for x in PRACE.values()) >= 1: raise Zle("Práve beží iný rozbor alebo rozbaľovanie, skús to o chvíľu")
+            if sum(not x["hotovo"].is_set() for x in PRACE.values()) >= 1: raise Zle("Another analysis or unpacking is running, try again shortly")
             p = PRACE[k] = {"hotovo": threading.Event(), "od": time.time(), "v": None, "e": None}
             def r():
                 try: p["v"] = f()
@@ -215,20 +215,20 @@ def odtlacok(p):
 def spust(a, t, strop=None):
     p = subprocess.Popen(a, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); v = []; c = threading.Thread(target=lambda: v.append(p.stdout.read()), daemon=True); c.start(); z = time.time()
     while p.poll() is None:
-        time.sleep(.3); e = "Trvalo to príliš dlho" if time.time() - z > t else strop and strop()
+        time.sleep(.3); e = "It took too long" if time.time() - z > t else strop and strop()
         if e: p.kill(); p.wait(); raise Zle(e)
     c.join(5); return p.returncode, (v[0] if v else b"").decode(errors="replace")
 def ghidra(p):
     s = odtlacok(p); f = f"{CACHE}/{s}-1.json"
     if not os.path.exists(f):
-        if os.path.getsize(p) > 60 << 20: raise Zle("Program je väčší ako 60 MB")
+        if os.path.getsize(p) > 60 << 20: raise Zle("The program is larger than 60 MB")
         os.makedirs(CACHE, mode=0o700, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="ghidra-") as d:
             for x in ("dom", "proj", "von"): os.mkdir(d + "/" + x)
             rc, v = spust(ohrada("--ro-bind", "/opt/ai/rea/runtime/jdk", "/jdk", "--bind", d, "/praca", "--ro-bind", p, "/vstup/program", "--setenv", "JAVA_HOME", "/jdk", "--setenv", "PATH", "/jdk/bin:/usr/bin:/bin", "--setenv", "GHIDRA_HEADLESS_MAXMEM", "2500M", NAST + "/ghidra-12.1.4/support/analyzeHeadless", "/praca/proj", "p", "-import", "/vstup/program", "-scriptPath", NAST + "/skripty", "-postScript", "ReaExport.java", "/praca/von/o.json", "900", "-analysisTimeoutPerFile", "900", "-deleteProject"), 2400)
             try: json.load(open(d + "/von/o.json"))
             except Exception:
-                e = [x for x in v.split("\n") if "ERROR" in x and "host name" not in x]; raise Zle("Ghidra program nerozobrala: " + (e[0][:300] if e else "neznámy formát"))
+                e = [x for x in v.split("\n") if "ERROR" in x and "host name" not in x]; raise Zle("Ghidra could not analyse the program: " + (e[0][:300] if e else "unknown format"))
             shutil.copy(d + "/von/o.json", f + ".n"); os.replace(f + ".n", f)
     return json.load(open(f))
 def vypis(t, **k):
@@ -237,7 +237,7 @@ def vypis(t, **k):
     return {**k, **strana(i, 0)}
 def r_ghidra(d):
     p = ciel(d.get("path"))
-    if not os.path.isfile(p): raise Zle("Vyber jeden program, nie priečinok")
+    if not os.path.isfile(p): raise Zle("Choose one program, not a folder")
     g = praca("g" + p, lambda: ghidra(p))
     if g is None: return BEZI
     v = str(d.get("view") or "overview"); q = str(d.get("query") or "").strip(); F = g["functions"]; ql = q.lower(); r = lambda f: f"{f['address']} {f['name']} size={f['size']} callers={len(f['callers'])}"
@@ -248,12 +248,12 @@ def r_ghidra(d):
     if v == "strings": return vypis("\n".join(f"{s['address']} {s['value']!r}" + (" <- " + ", ".join(s["used_by"]) if s["used_by"] else "") for s in g["strings"] if ql in s["value"].lower()) or "none")
     if v == "function":
         x = [f for f in F if f["name"] == q] or [f for f in F if f["address"].lstrip("0") == ql.removeprefix("0x").lstrip("0")] or [f for f in F if ql and ql in f["name"].lower()]
-        if not x: raise Zle("Funkcia sa nenašla, pozri view=functions")
+        if not x: raise Zle("Function not found, see view=functions")
         f = x[0]; return vypis(f["c"] or "(not decompiled)", name=f["name"], address=f["address"], callers=f["callers"][:40], callees=f["callees"][:60])
     if v == "search_code":
-        if len(q) < 2: raise Zle("Zadaj query")
+        if len(q) < 2: raise Zle("Provide query")
         return vypis("\n".join(f"{f['name']}: {l.strip()[:240]}" for f in F if f["c"] for l in f["c"].split("\n") if ql in l.lower()) or "none")
-    raise Zle("view musí byť overview, functions, function, strings alebo search_code")
+    raise Zle("view must be overview, functions, function, strings or search_code")
 def velkost(d, n=0):
     for a, _, fs in os.walk(d):
         for f in fs:
@@ -263,8 +263,8 @@ def velkost(d, n=0):
 def rozbal(p, k):
     miesto(0); os.makedirs(ROZB, exist_ok=True); t = tempfile.mkdtemp(prefix=".robi-", dir=ROZB)
     try:
-        rc, v = spust(ohrada("--bind", t, "/von", "--ro-bind", p, "/vstup/" + os.path.basename(p), "--setenv", "PATH", "/usr/bin:/bin", NAST + "/bin/unblob", "-d", "8", "-e", "/von", "/vstup/" + os.path.basename(p)), 900, lambda: "Rozbalený obsah je väčší ako 4 GB" if velkost(t) > MAX else None)
-        if not velkost(t): raise Zle("V súbore som nenašiel nič, čo sa dá rozbaliť. Môže byť zašifrovaný alebo v neznámom formáte.")
+        rc, v = spust(ohrada("--bind", t, "/von", "--ro-bind", p, "/vstup/" + os.path.basename(p), "--setenv", "PATH", "/usr/bin:/bin", NAST + "/bin/unblob", "-d", "8", "-e", "/von", "/vstup/" + os.path.basename(p)), 900, lambda: "Unpacked content is larger than 4 GB" if velkost(t) > MAX else None)
+        if not velkost(t): raise Zle("Nothing to unpack was found in the file. It may be encrypted or in an unknown format.")
         for a, ds, fs in os.walk(t):
             os.chmod(a, 0o2775)
             for f in fs:
@@ -276,7 +276,7 @@ def rozbal(p, k):
     return True
 def r_rozbal(d):
     p = ciel(d.get("path"))
-    if not os.path.isfile(p): raise Zle("Vyber jeden súbor, nie priečinok")
+    if not os.path.isfile(p): raise Zle("Choose one file, not a folder")
     k = f"{ROZB}/{nazov(os.path.basename(p))}-{odtlacok(p)[:8]}"
     if not os.path.isdir(k) and praca("u" + p, lambda: rozbal(p, k)) is None: return BEZI
     v = []; n = 0; typ = {}
@@ -297,8 +297,8 @@ def nazov(s):
     if not s: s = "subor"
     a, b = os.path.splitext(s); return a[:120] + b[:20]
 def miesto(n):
-    if n > MAX: raise Zle("Súbor je väčší ako 4 GB")
-    if shutil.disk_usage(CIELE).free - n < REZERVA: raise Zle("Na serveri nie je dosť miesta")
+    if n > MAX: raise Zle("The file is larger than 4 GB")
+    if shutil.disk_usage(CIELE).free - n < REZERVA: raise Zle("Not enough space on the server")
 def uloz(citaj_blok, meno, spolu=None, krok=None):
     """Zapise do docasneho suboru a az hotovy premenuje. Existujuci subor neprepise. Vrati (nazov, velkost, sha256)."""
     miesto(spolu or 0); fd, t = tempfile.mkstemp(prefix=".cast-", dir=CIELE); n = 0; h = hashlib.sha256()
@@ -308,11 +308,11 @@ def uloz(citaj_blok, meno, spolu=None, krok=None):
                 b = citaj_blok()
                 if not b: break
                 n += len(b); h.update(b); f.write(b)
-                if n > MAX: raise Zle("Súbor je väčší ako 4 GB")
+                if n > MAX: raise Zle("The file is larger than 4 GB")
                 if n % (64 << 20) < len(b): miesto(0)
                 if krok: krok(n)
-        if spolu is not None and n != spolu: raise Zle("Prenos sa prerušil, súbor nie je celý")
-        if not n: raise Zle("Súbor je prázdny")
+        if spolu is not None and n != spolu: raise Zle("Transfer interrupted, the file is incomplete")
+        if not n: raise Zle("The file is empty")
         os.chmod(t, 0o664); a, b = os.path.splitext(nazov(meno)); i = 1; c = a + b
         while True:
             try: os.link(t, os.path.join(CIELE, c)); return c, n, h.hexdigest()
@@ -320,22 +320,22 @@ def uloz(citaj_blok, meno, spolu=None, krok=None):
     finally: os.unlink(t)
 def nahraj(h, n):
     h.close_connection = True
-    if not h.spravca(): return h.out(403, {"chyba": "len pre správcu Open WebUI"})
+    if not h.spravca(): return h.out(403, {"chyba": "Open WebUI administrators only"})
     z = [n]
     def blok():
         b = h.rfile.read(min(1 << 20, z[0])) if z[0] else b""; z[0] -= len(b); return b
     try: h.connection.settimeout(120); m, v, s = uloz(blok, unquote(h.headers.get("X-Nazov", "")), n); return h.out(200, {"nazov": m, "bytes": v, "sha256": s})
     except Zle as e: return h.out(409, {"chyba": str(e)})
-    except OSError as e: return h.out(500, {"chyba": "Nahrávanie zlyhalo: %s" % e})
+    except OSError as e: return h.out(500, {"chyba": "Upload failed: %s" % e})
 def von(host, port, timeout, *_):
     """Spojenie len na verejnu adresu: link nesmie siahnut na sluzby servera ani domacej siete."""
     ch = None
     for a in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
         ip = ipaddress.ip_address(a[4][0].split("%")[0])
-        if not (getattr(ip, "ipv4_mapped", None) or ip).is_global or ip.is_multicast: raise Zle("Link vedie do súkromnej siete, sťahovať sa dá len z internetu")
+        if not (getattr(ip, "ipv4_mapped", None) or ip).is_global or ip.is_multicast: raise Zle("The link points to a private network, downloads work only from the internet")
         try: s = socket.socket(a[0], a[1]); s.settimeout(timeout); s.connect(a[4]); return s
         except OSError as e: ch = e; s.close()
-    raise ch or OSError("adresa sa nenašla")
+    raise ch or OSError("address not found")
 class _C(http.client.HTTPConnection):
     def connect(s): s.sock = von(s.host, s.port, 30)
 class _S(http.client.HTTPSConnection):
@@ -347,28 +347,28 @@ class _HS(urllib.request.HTTPSHandler):
 def stiahni(u):
     global STAH
     u = str(u).strip(); p = urlsplit(u)
-    if p.scheme not in ("http", "https") or not p.hostname or len(u) > 4000: raise Zle("Zadaj celý link, ktorý sa začína http:// alebo https://")
-    if p.username or p.password: raise Zle("Link nesmie obsahovať meno a heslo")
+    if p.scheme not in ("http", "https") or not p.hostname or len(u) > 4000: raise Zle("Enter a full link starting with http:// or https://")
+    if p.username or p.password: raise Zle("The link must not contain a user name and password")
     with sz:
-        if STAH and STAH["stav"] == "bezi": raise Zle("Jeden súbor sa už sťahuje")
+        if STAH and STAH["stav"] == "bezi": raise Zle("A file is already downloading")
         zrus.clear(); S = STAH = {"stav": "bezi", "nazov": p.hostname, "bytes": 0, "spolu": None, "chyba": None}
     def r():
         try:
             o = urllib.request.OpenerDirector()
             for x in (_H, _HS, urllib.request.HTTPRedirectHandler, urllib.request.HTTPDefaultErrorHandler, urllib.request.HTTPErrorProcessor): o.add_handler(x())
-            with o.open(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (stahovanie na rozbor)", "Accept-Encoding": "identity"}), timeout=60) as f:
+            with o.open(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (download for analysis)", "Accept-Encoding": "identity"}), timeout=60) as f:
                 m = email.message.Message(); m["Content-Disposition"] = f.headers.get("Content-Disposition") or ""
                 html = f.headers.get_content_type() == "text/html"; n = m.get_filename() or unquote(urlsplit(f.geturl()).path).rstrip("/").split("/")[-1] or p.hostname
                 if html and not n.lower().endswith((".html", ".htm")): n += ".html"
                 L = f.headers.get("Content-Length"); S.update(nazov=nazov(n), spolu=int(L) if L and L.isdigit() else None)
                 def blok():
-                    if zrus.is_set(): raise Zle("Sťahovanie je zrušené")
+                    if zrus.is_set(): raise Zle("Download cancelled")
                     return f.read(1 << 18)
                 c, v, h = uloz(blok, n, S["spolu"], lambda k: S.update(bytes=k)); S.update(stav="hotovo", nazov=c, bytes=v, sha256=h, stranka=html)
-        except urllib.error.HTTPError as e: S.update(stav="chyba", chyba="Server s linkom odpovedal chybou %d" % e.code)
+        except urllib.error.HTTPError as e: S.update(stav="chyba", chyba="The server behind the link answered with error %d" % e.code)
         except Zle as e: S.update(stav="chyba", chyba=str(e))
-        except urllib.error.URLError as e: S.update(stav="chyba", chyba=str(e.reason) if isinstance(e.reason, Zle) else "Link sa nedá otvoriť: %s" % e.reason)
-        except Exception as e: S.update(stav="chyba", chyba="Sťahovanie zlyhalo: %s" % e)
+        except urllib.error.URLError as e: S.update(stav="chyba", chyba=str(e.reason) if isinstance(e.reason, Zle) else "Cannot open the link: %s" % e.reason)
+        except Exception as e: S.update(stav="chyba", chyba="Download failed: %s" % e)
     threading.Thread(target=r, daemon=True).start(); return {"ok": True}
 def stiahni_zrus(): zrus.set(); return {"ok": True}
 def param(s):
@@ -390,14 +390,14 @@ def param(s):
     x = r(s); return {"properties": x.get("properties", {}), "required": x.get("required", [])}
 def strana(i, od, hl=""):
     t = VYSLEDKY.get(i)
-    if t is None: raise Zle("Výsledok už nie je k dispozícii, zavolaj nástroj znova")
+    if t is None: raise Zle("The result is no longer available, call the tool again")
     if hl:
         r = [f"{n + 1}: {x.strip()[:400]}" for n, x in enumerate(t.split("\n")) if hl.lower() in x.lower()]
         return {"result_id": i, "matches": len(r), "text": "\n".join(r)[:STR]}
     od = max(0, int(od)); k = od + STR
     return {"result_id": i, "total_chars": len(t), "text": t[od:k], **({"next_offset": k} if k < len(t) else {})}
 def r_nastroj(p, d):
-    if not r_on(): raise Zle("REA je vypnutá. Zapína ju používateľ v Open WebUI hore pri názve modelu.")
+    if not r_on(): raise Zle("REA is off. The user turns it on in Open WebUI at the top next to the model name.")
     if p == "files": return {"folder": CIELE, "files": r_subory(ciel(d["folder"]) if d.get("folder") else None)}
     if p == "ghidra": return r_ghidra(d)
     if p == "unpack": return r_rozbal(d)
@@ -410,10 +410,10 @@ def r_nastroj(p, d):
         n = str(d.get("tool", "")); a = d.get("arguments") or {}
         if isinstance(a, str):
             try: a = json.loads(a)
-            except ValueError: raise Zle("arguments musí byť JSON objekt")
-        if not isinstance(a, dict): raise Zle("arguments musí byť JSON objekt")
-        if ZAKAZ.search(n): raise Zle("Tento nástroj Qwen4 nemá povolený (spúšťa programy alebo ovláda zariadenia).")
-        if n not in M.zoznam(): raise Zle("Nástroj %s neexistuje, použi rea_find_tools" % n)
+            except ValueError: raise Zle("arguments must be a JSON object")
+        if not isinstance(a, dict): raise Zle("arguments must be a JSON object")
+        if ZAKAZ.search(n): raise Zle("Qwen4 is not allowed to use this tool (it runs programs or controls devices).")
+        if n not in M.zoznam(): raise Zle("Tool %s does not exist, use rea_find_tools" % n)
         if isinstance(a.get("path"), str) and a["path"] and not a["path"].startswith("/"): a["path"] = os.path.join(CIELE, a["path"])
         r = M.volaj("tools/call", {"name": n, "arguments": a}); M.posledny = {"nastroj": n, "cas": time.time(), "chyba": bool(r.get("isError"))}
         t = "\n".join(c.get("text", "[%s]" % c.get("type")) for c in r.get("content", [])) or json.dumps(r.get("structuredContent", {}), ensure_ascii=False)
@@ -422,11 +422,11 @@ def r_nastroj(p, d):
         i = hashlib.sha1((n + json.dumps(a) + str(time.time())).encode()).hexdigest()[:8]; VYSLEDKY[i] = t
         while len(VYSLEDKY) > 20: VYSLEDKY.pop(next(iter(VYSLEDKY)))
         return {"tool": n, "is_error": bool(r.get("isError")), **strana(i, 0)}
-    raise Zle("Neznáma operácia")
+    raise Zle("Unknown operation")
 def r_koniec(*_): M.zavri(1); os._exit(0)
 def r_volaj(p, d):
     M.pracuje += 1
-    if p in ("ghidra", "unpack"): M.posledny = {"nastroj": "Ghidra" if p == "ghidra" else "rozbaľovanie", "cas": time.time(), "chyba": False}
+    if p in ("ghidra", "unpack"): M.posledny = {"nastroj": "Ghidra" if p == "ghidra" else "unpacking", "cas": time.time(), "chyba": False}
     try: r = r_nastroj(p, d); M.chyba = None; return r
     except Zle as e: M.chyba = str(e); return {"error": str(e)}
     except Exception as e: M.chyba = "%s: %s" % (type(e).__name__, e); return {"error": M.chyba}
@@ -451,8 +451,8 @@ try:
 except Exception: PROFILY = None
 def m_prof(h):
     u = h.pouzivatel()
-    if not u or u.get("role") not in ("admin", "user"): raise Zle("Prihlás sa v Open WebUI")
-    if PROFILY is None: raise Zle("Profily na serveri chýbajú")
+    if not u or u.get("role") not in ("admin", "user"): raise Zle("Sign in to Open WebUI")
+    if PROFILY is None: raise Zle("Profiles are missing on the server")
     return PROFILY.profil(u.get("id", ""), u.get("role", ""), u.get("name", ""), u.get("email", ""))
 def m_siet_stav(cesta=None):
     try:
@@ -475,15 +475,15 @@ def m_terminal(cesta=None):
 def m_prikaz(cmd, timeout=60):
     """Rucny prikaz spravcu v terminali: skutocny shell pouzivatela, pod ktorym bezi sluzba. Len pre spravcu (overene v post())."""
     cmd = str(cmd).strip()
-    if not cmd: raise Zle("Napis prikaz")
+    if not cmd: raise Zle("Write a command")
     t = max(1, min(int(timeout or 60), 120))
     try:
         r = subprocess.run(["bash", "-lc", cmd], cwd=H, capture_output=True, timeout=t, text=True, errors="replace")
-        out = (r.stdout + r.stderr)[-16000:]; v = "VYSLEDOK: OK (exit 0)" if r.returncode == 0 else "VYSLEDOK: exit %d" % r.returncode
-    except subprocess.TimeoutExpired: out = "(preruseny po %d s)" % t; v = "VYSLEDOK: TIMEOUT"
-    except Exception as e: out = str(e)[:500]; v = "VYSLEDOK: chyba"
+        out = (r.stdout + r.stderr)[-16000:]; v = "RESULT: OK (exit 0)" if r.returncode == 0 else "RESULT: exit %d" % r.returncode
+    except subprocess.TimeoutExpired: out = "(stopped after %d s)" % t; v = "RESULT: TIMEOUT"
+    except Exception as e: out = str(e)[:500]; v = "RESULT: error"
     try:
-        with open(MTERM, "a", encoding="utf-8") as f: f.write("\n\u2500\u2500\u2500 %s  [JA]  shell\n$ %s\n%s\n%s\n" % (time.strftime("%H:%M:%S"), cmd.replace("\n", " ")[:400], v, out.rstrip()))
+        with open(MTERM, "a", encoding="utf-8") as f: f.write("\n\u2500\u2500\u2500 %s  [ME]  shell\n$ %s\n%s\n%s\n" % (time.strftime("%H:%M:%S"), cmd.replace("\n", " ")[:400], v, out.rstrip()))
     except Exception: pass
     return {"ok": True, "verdikt": v, "out": out}
 def _most_hdr(u):
@@ -502,10 +502,10 @@ def m_moje_projekty(u):
         return o
     except Exception: return []
 def m_mojprikaz(u, project, cmd):
-    if not u or u.get("role") not in ("admin", "user"): raise Zle("Prihlás sa v Open WebUI")
+    if not u or u.get("role") not in ("admin", "user"): raise Zle("Sign in to Open WebUI")
     cmd = str(cmd).strip(); project = str(project or "").strip()
-    if not cmd: raise Zle("Napíš príkaz")
-    if not project: raise Zle("Vyber projekt")
+    if not cmd: raise Zle("Write a command")
+    if not project: raise Zle("Choose a project")
     try: out = _most_call(u, "run_command", {"project": project, "command": cmd, "timeout_seconds": 60})
     except Exception as e: out = "CHYBA: " + str(e)[:300]
     return {"ok": True, "out": out}
@@ -541,7 +541,7 @@ def m_stav(plne=False):
 def m_prepni(z):
     if z:
         _sm[0] = 0
-        if not m_sluzba(): raise Zle("Služba na serveri nebeží. Spusti na serveri: systemctl --user restart most")
+        if not m_sluzba(): raise Zle("The server service is not running. On the server run: systemctl --user restart most")
         if os.path.exists(MVYP): os.unlink(MVYP)
     else: open(MVYP, "w").close()
     return {"zapnuty": not os.path.exists(MVYP)}
@@ -551,15 +551,15 @@ def m_kluc(): return {"kluc": open(MOST + "/kluc").readline().strip(), "url": "h
 def verejne(): return {"hermes": {"zapnuty": h_on(), "pracuje": bool(bezi())}, "rea": r_stav(), "server": m_stav()}
 def get(h, p):
     if p == "/rea/openapi.json": return h.out(200, openapi()) if h.s_klucom() else h.out(401, {})
-    if p in ("/hermes/stav", "/rea/stav"): return h.out(200, h_stav() if p[1] == "h" else r_stav(True)) if h.spravca() else h.out(403, {"chyba": "len pre správcu"})
+    if p in ("/hermes/stav", "/rea/stav"): return h.out(200, h_stav() if p[1] == "h" else r_stav(True)) if h.spravca() else h.out(403, {"chyba": "administrators only"})
     if p == "/server/moj":
         try: P = m_prof(h); u = h.pouzivatel() or {}; return h.out(200, {"profil": P["meno"], "admin": u.get("role") == "admin", "siet": m_siet_stav(P["siet"]), "text": m_terminal(P["term"])["text"]})
         except Zle as e: return h.out(403, {"chyba": str(e)})
     if p == "/server/mojeprojekty":
         try: m_prof(h); u = h.pouzivatel() or {}; return h.out(200, {"projekty": [] if u.get("role") == "admin" else m_moje_projekty(u)})
         except Zle as e: return h.out(403, {"chyba": str(e)})
-    if p == "/server/terminal": return h.out(200, m_terminal()) if h.spravca() else h.out(403, {"chyba": "len pre správcu"})
-    if p in ("/server/stav", "/server/kluc"): return h.out(200, m_stav(True) if p == "/server/stav" else m_kluc()) if h.spravca() else h.out(403, {"chyba": "len pre správcu"})
+    if p == "/server/terminal": return h.out(200, m_terminal()) if h.spravca() else h.out(403, {"chyba": "administrators only"})
+    if p in ("/server/stav", "/server/kluc"): return h.out(200, m_stav(True) if p == "/server/stav" else m_kluc()) if h.spravca() else h.out(403, {"chyba": "administrators only"})
     h.out(404, {})
 def post(h, p, telo):
     try: d = json.loads(telo or b"{}"); assert isinstance(d, dict)
@@ -568,15 +568,15 @@ def post(h, p, telo):
     if p == "/server/mojasiet":
         try:
             P = m_prof(h)
-            if (h.pouzivatel() or {}).get("role") != "admin" and os.environ.get("NOVA_USERS_NETWORK") != "1": raise Zle("Sieť môže zapnúť len správca")
+            if (h.pouzivatel() or {}).get("role") != "admin" and os.environ.get("NOVA_USERS_NETWORK") != "1": raise Zle("Only an administrator can turn the network on")
             return h.out(200, m_siet_prepni(d.get("zapnut") is True, d.get("minut", 30), P["siet"]))
         except Zle as e: return h.out(403, {"chyba": str(e)})
     if p == "/server/prikaz":
-        return h.out(200, m_prikaz(d.get("command", ""), d.get("timeout", 60))) if h.spravca() else h.out(403, {"chyba": "len pre spravcu"})
+        return h.out(200, m_prikaz(d.get("command", ""), d.get("timeout", 60))) if h.spravca() else h.out(403, {"chyba": "administrators only"})
     if p == "/server/mojprikaz":
         try: return h.out(200, m_mojprikaz(h.pouzivatel(), d.get("project"), d.get("command", "")))
         except Zle as e: return h.out(403, {"chyba": str(e)})
-    if not h.spravca(): return h.out(403, {"chyba": "len pre správcu Open WebUI"})
+    if not h.spravca(): return h.out(403, {"chyba": "Open WebUI administrators only"})
     n = d.get("projekt")
     f = {"/hermes/prepni": lambda: h_prepni(d["zapnut"] is True), "/hermes/uloha": lambda: h_uloha(n, d.get("uloha", "")), "/hermes/zastav": h_zastav, "/hermes/rozdiel": lambda: h_rozdiel(n),
          "/hermes/prijmi": lambda: h_prijmi(n, d.get("zmeny")), "/hermes/zahod": lambda: h_zahod(n), "/server/prepni": lambda: m_prepni(d["zapnut"] is True), "/server/siet": lambda: m_siet_prepni(d["zapnut"] is True, d.get("minut", 30)), "/rea/prepni": lambda: r_prepni(d["zapnut"] is True), "/rea/stiahni": lambda: stiahni(d.get("link", "")), "/rea/zrus": stiahni_zrus}.get(p)
