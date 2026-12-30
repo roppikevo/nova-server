@@ -153,37 +153,32 @@
     if ($("#m").classList.contains("x")) kresli();
   }
   async function sprav(popis, f) { if (robim) return; robim = popis; hlaska = ""; zle = false; kresli(); try { hlaska = (await f()) || ""; } catch (e) { hlaska = e.message; zle = true; } robim = ""; await obnovPanel(); }
-  if (!page) {   // while Server is on, Qwen4 gets the project tools in every chat
+  // While Server (and REA) is on, Qwen4 gets its tools in every chat.
+  // Open WebUI saves window.fetch during startup and replaces it a moment later; if the panel loaded in between, our change would be lost
+  // and the model would have no tools. So we keep checking that our layer is on top and put it back when needed.
+  function obalFetch() {
+    if (window.fetch.__nastroje) return;
     const povodny = window.fetch;
-    window.fetch = async function (u, o) {
-      try {   // stav este nie je nacitany: najprv ho zisti, inak by model ostal bez nastrojov
-        if (!d && typeof o?.body === "string" && String(u?.url ?? u).split("?")[0].endsWith("/api/chat/completions")) await nacitaj();
-      } catch {}
+    const f = async function (u, o) {
       try {
-        if (d?.server?.zapnuty && typeof o?.body === "string" && String(u?.url ?? u).split("?")[0].endsWith("/api/chat/completions")) {
-          const b = JSON.parse(o.body);
-          if (jeQ(b.model) && !b.tool_ids?.includes("server:most")) o = { ...o, body: JSON.stringify({ ...b, tool_ids: [...(b.tool_ids || []), "server:most"], params: { ...(b.params || {}), function_calling: "native" } }) };
+        if (typeof o?.body === "string" && String(u?.url ?? u).split("?")[0].endsWith("/api/chat/completions")) {
+          if (!d) await nacitaj();   // status not loaded yet: fetch it first
+          const b = JSON.parse(o.body), t = [];
+          if (d?.server?.zapnuty) t.push("server:most");
+          if (d?.rea?.zapnuta && (!ja || ja.role === "admin")) t.push("server:rea");
+          const chyba = t.filter(i => !b.tool_ids?.includes(i));
+          if (jeQ(b.model) && chyba.length) o = { ...o, body: JSON.stringify({ ...b, tool_ids: [...(b.tool_ids || []), ...chyba], params: { ...(b.params || {}), function_calling: "native" } }) };
         }
       } catch {}
       return povodny.call(this, u, o);
     };
+    f.__nastroje = 1; window.fetch = f;
   }
+  if (!page) { obalFetch(); setInterval(obalFetch, 250); }
   async function napojServer() {   // connects the tools in Open WebUI and refreshes their list
     const j = async (p, t) => { const o = await fetch(p, { headers: wh(), ...(t ? { method: "POST", body: JSON.stringify(t) } : {}) }); if (!o.ok) throw Error("Open WebUI rejected the setting (" + o.status + ")"); return o.json(); };
     const k = await volaj("/server/kluc"), c = (await j("/api/v1/configs/tool_servers")).TOOL_SERVER_CONNECTIONS || [];
     await j("/api/v1/configs/tool_servers", { TOOL_SERVER_CONNECTIONS: [...c.filter(y => y.info?.id !== "most"), { url: k.url, path: "openapi.json", type: "openapi", auth_type: "bearer", headers: null, key: k.kluc, config: { enable: true, function_name_filter_list: "", access_grants: [{ principal_type: "user", principal_id: "*", permission: "read" }] }, info: { id: "most", name: "Server", description: "Work in projects on the server" } }] });
-  }
-  if (!page) {   // while REA is on, its tool is added to every message for Qwen4
-    const povodny = window.fetch;
-    window.fetch = function (u, o) {
-      try {
-        if (d?.rea?.zapnuta && (!ja || ja.role === "admin") && typeof o?.body === "string" && String(u?.url ?? u).split("?")[0].endsWith("/api/chat/completions")) {
-          const b = JSON.parse(o.body);
-          if (jeQ(b.model) && !b.tool_ids?.includes("server:rea")) o = { ...o, body: JSON.stringify({ ...b, tool_ids: [...(b.tool_ids || []), "server:rea"], params: { ...(b.params || {}), function_calling: "native" } }) };
-        }
-      } catch {}
-      return povodny.call(this, u, o);
-    };
   }
   async function napojRea() {   // connects the REA tool in Open WebUI
     const j = async (p, t) => { const o = await fetch(p, { headers: wh(), ...(t ? { method: "POST", body: JSON.stringify(t) } : {}) }); if (!o.ok) throw Error("Open WebUI rejected the setting (" + o.status + ")"); return o.json(); };
