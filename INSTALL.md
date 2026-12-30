@@ -4,7 +4,7 @@ Tested versions: Ubuntu 26.04, RTX 4060 8 GB, 30 GB RAM, CUDA 13.5. **The instal
 
 ## You need
 - Linux x86_64 with `apt` and `systemd`, a user with `sudo`
-- an NVIDIA RTX 40 card with 8 GB, 32 GB RAM recommended
+- an NVIDIA RTX 40 card with at least 6 GB (8 GB recommended), driver 580+, at least 16 GB RAM (32 GB recommended)
 - at least 60 GB free in `/opt`
 - internet during installation
 
@@ -27,6 +27,7 @@ cd nova-server
 
 ## 4. Install (no sudo in front)
 ```bash
+bash install.sh --check     # only tests whether this computer is suitable
 bash install.sh --dry-run   # only shows the steps
 bash install.sh
 ```

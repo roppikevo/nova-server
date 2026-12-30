@@ -71,13 +71,22 @@ The system runs daily on the author's server (RTX 4060 8 GB, 30 GB RAM, Ubuntu 2
 ## Hardware and software
 | | Tested on | Required |
 |---|---|---|
-| GPU | RTX 4060 8 GB, driver 595.112 | NVIDIA RTX 40 (Ada), 8 GB |
-| RAM | 30 GB | 32 GB recommended |
+| GPU | RTX 4060 8 GB, driver 595.112 | NVIDIA RTX 40 (Ada), 6 GB or more, 8 GB recommended, driver 580+ |
+| RAM | 30 GB | at least 16 GB, 32 GB recommended |
 | Disk | | 60 GB for the base system, Hermes and REA add a few GB |
 | OS | Ubuntu 26.04 | Linux x86_64 with apt and systemd, or Windows 11 with WSL2 |
 | Software | CUDA 13.5, Open WebUI 0.14.3 (Python 3.11) | CUDA Toolkit 13, GCC 13+, CMake 3.30+, uv |
 
-Model context: 65,536 tokens. Launch parameters are in `config.example.env`.
+**The installer tests your computer and sets itself up accordingly.** It checks the GPU, driver, processor, RAM, disk and system first and stops with a reason if the model cannot run. After the download it asks the engine which settings fit your GPU and RAM, starts the model, asks it a question, and lowers the settings if that fails. Only test the computer, change nothing: `bash install.sh --check`.
+
+| GPU memory | Largest context it tries |
+|---|---|
+| 6 GB (untested, may be slow) | 32,768 tokens |
+| 8 GB (tested) | 65,536 tokens |
+| 12 GB (untested) | 131,072 tokens |
+| 16 GB and more (untested) | 262,144 tokens |
+
+The chosen settings are in `~/.config/nova-server.env`.
 
 ## What gets installed
 **Base:** Open WebUI, the panel with terminal, tools, learning and the Qwen4 model (Basalt). The installer asks before the model and other large steps.

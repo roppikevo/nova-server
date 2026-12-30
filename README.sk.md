@@ -71,13 +71,22 @@ Systém denne beží na serveri autora (RTX 4060 8 GB, 30 GB RAM, Ubuntu 26.04).
 ## Na čom to beží
 | | Overené na | Potrebné |
 |---|---|---|
-| Karta | RTX 4060 8 GB, ovládač 595.112 | NVIDIA RTX 40 (Ada), 8 GB |
-| RAM | 30 GB | odporúčané 32 GB |
+| Karta | RTX 4060 8 GB, ovládač 595.112 | NVIDIA RTX 40 (Ada), aspoň 6 GB, odporúčané 8 GB, ovládač 580+ |
+| RAM | 30 GB | aspoň 16 GB, odporúčané 32 GB |
 | Disk | | 60 GB pre základ, Hermes a REA pridajú pár GB |
 | Systém | Ubuntu 26.04 | Linux x86_64 s apt a systemd, alebo Windows 11 s WSL2 |
 | Softvér | CUDA 13.5, Open WebUI 0.14.3 (Python 3.11) | CUDA Toolkit 13, GCC 13+, CMake 3.30+, uv |
 
-Kontext modelu: 65 536 tokenov. Parametre spustenia sú v `config.example.env`.
+**Inštalátor otestuje tvoj počítač a nastaví sa podľa neho.** Najprv skontroluje kartu, ovládač, procesor, RAM, disk a systém. Ak model bežať nemôže, zastaví sa a povie prečo. Po stiahnutí sa opýta motora, ktoré nastavenia sa na tvoju kartu a RAM zmestia, spustí model, položí mu otázku a pri neúspechu nároky zníži. Len otestovať počítač, nič nemeniť: `bash install.sh --check`.
+
+| Pamäť karty | Najväčší kontext, ktorý skúsi |
+|---|---|
+| 6 GB (neodskúšané, môže byť pomalé) | 32 768 tokenov |
+| 8 GB (odskúšané) | 65 536 tokenov |
+| 12 GB (neodskúšané) | 131 072 tokenov |
+| 16 GB a viac (neodskúšané) | 262 144 tokenov |
+
+Zvolené nastavenia sú v `~/.config/nova-server.env`.
 
 ## Čo sa inštaluje
 **Základ:** Open WebUI, lišta s terminálom, nástroje, učenie a model Qwen4 (Basalt). Na model a väčšie kroky sa inštalátor pýta.
