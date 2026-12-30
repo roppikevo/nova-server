@@ -241,6 +241,37 @@ def pridaj_pravdu(d):
     if M and M[0].get("role") == "system" and isinstance(M[0].get("content"), str): M[0] = {**M[0], "content": M[0]["content"] + PRAVDA}
     elif not M or M[0].get("role") != "system": M.insert(0, {"role": "system", "content": PRAVDA.strip()})
 
+SPUSTI = re.compile(r"\btermin[aá]l|\bs?pus[tť]\w*|\bpytest\b|\botestuj|\b(sprav|urob)\w*\s+(\w+\s+)?test|\bre[sš]tart\w*|\bprebuduj|\brebuild|^\s*(please\s+)?(run|execute|launch)\b|\brun\s+(\w+\s+){0,3}(tests?|commands?|scripts?)\b", re.I)
+def vynut_nastroj(d):
+    """V dlhom rozhovore model opisoval stare vysledky namiesto spustenia prikazu. Ked pouzivatel ziada spustenie
+    a run_command je pripojeny, prvy krok odpovede MUSI byt volanie nastroja. Dalsie kroky su volne."""
+    if d.get("tool_choice") not in (None, "auto") or je_uloha(d): return
+    if not any((t.get("function") or {}).get("name") == "run_command" for t in d.get("tools") or []): return
+    m = d["messages"][-1]
+    if m.get("role") != "user": return
+    u = m.get("content"); u = u if isinstance(u, str) else " ".join(x.get("text", "") for x in u or [] if isinstance(x, dict))
+    if SPUSTI.search(u.split("[Automatic reminder:")[0][:400]): d["tool_choice"] = "required"; zapis("tool call required")
+
+NEMAM = re.compile(r"termin[aá]l\W{0,6}(je\s+)?nefunguje|(nem[aá]m|ch[yý]ba(j[uú])?( mi)?)\b[^.\n]{0,60}(termin[aá]l|shell|bash|pr[ií]kaz|s[uú]bor)|zapn[uú][tť]\w*[^.\n]{0,20}(bash|termin[aá]l)"
+    r"|\b(don['’]?t|do not|cannot|can['’]?t) (currently )?(have|access|use)\b[^.\n]{0,60}\b(terminal|shell|bash)\b|\b(no|missing|without)\b( an?| direct| the)*\W{0,8}(terminal|shell|bash)\b|\bterminal\W{0,6}(is |does )?(not|n['’]t|unavailable)|\benable\b[^.\n]{0,20}\b(bash|terminal)\b", re.I)
+def oprav_tvrdenia(d):
+    """Stare odpovede "nemam terminal" nutia model opakovat to, aj ked nastroje ma. Ak je run_command pripojeny,
+    model tie odpovede nedostane a dostane skutocny zoznam nastrojov. Rozhovor v Open WebUI sa nemeni."""
+    if je_uloha(d): return
+    N = [(t.get("function") or {}).get("name") for t in d.get("tools") or []]
+    if "run_command" not in N: return
+    M = d["messages"]; n = 0
+    for i, m in enumerate(M):
+        if m.get("role") == "assistant" and not m.get("tool_calls") and isinstance(m.get("content"), str) and NEMAM.search(m["content"]):
+            M[i] = {**m, "content": "[Reply removed: it wrongly claimed that the terminal or file access is missing.]"}; n += 1
+    if not n and not (M[-1].get("role") == "user" and re.search(r"ch[yý]ba|n[aá]stroj|pr[ií]stup|obmedzen|\bmissing\b|\btools?\b|\baccess\b|\blimit", str(M[-1].get("content"))[:400], re.I)): return
+    j = next((k for k in range(len(M) - 1, -1, -1) if M[k].get("role") == "user"), None)
+    if j is None: return
+    mam = [x for x in ("list_projects", "list_files", "read_file", "search", "edit_file", "write_file", "web_search", "web_read") if x in N]
+    t = "\n\n[Automatic fact, not written by the user: your terminal IS connected, it is the tool run_command. Project files are available through " + ", ".join(mam) + ". A bash tool or a knowledge base is not needed. Real limits: run_command works inside one project, without sudo and docker; network only when the user turns it on. If the user asks what is missing, answer from this list. Use tools only when the request needs them.]"
+    c = M[j].get("content"); M[j] = {**M[j], "content": c + t if isinstance(c, str) else list(c or []) + [{"type": "text", "text": t}]}
+    if n: zapis("removed false claims about a missing terminal:", n)
+
 def posli(h, P, telo):
     """Preposle poziadavku /v1/* spravnemu motoru (h = obsluha HTTP)."""
     zle = lambda k, t: h.out(k, {"error": {"message": t, "type": "prepinac"}})
@@ -255,6 +286,9 @@ def posli(h, P, telo):
     except Exception as e: zapis("backlog", e)
     try: strazca_krokov(d)
     except Exception as e: zapis("step guard", e)
+    try:
+        if m == Q: vynut_nastroj(d); oprav_tvrdenia(d)
+    except Exception as e: zapis("terminal rules", e)
     preco = nove.nezmestia_sa().get(m) if je_novy(m) else None      # vie sa, ze nejde: hned povedz preco a bezuci model nechaj tak
     if preco: return zle(503, "Model %s cannot be started on this server. %s Choose another model." % (m, preco))
     if je_uloha(d) and (P.meni or not nacitany(m)): return zle(409, "A helper task does not switch models")

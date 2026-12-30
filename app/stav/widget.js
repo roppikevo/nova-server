@@ -155,7 +155,10 @@
   async function sprav(popis, f) { if (robim) return; robim = popis; hlaska = ""; zle = false; kresli(); try { hlaska = (await f()) || ""; } catch (e) { hlaska = e.message; zle = true; } robim = ""; await obnovPanel(); }
   if (!page) {   // while Server is on, Qwen4 gets the project tools in every chat
     const povodny = window.fetch;
-    window.fetch = function (u, o) {
+    window.fetch = async function (u, o) {
+      try {   // stav este nie je nacitany: najprv ho zisti, inak by model ostal bez nastrojov
+        if (!d && typeof o?.body === "string" && String(u?.url ?? u).split("?")[0].endsWith("/api/chat/completions")) await nacitaj();
+      } catch {}
       try {
         if (d?.server?.zapnuty && typeof o?.body === "string" && String(u?.url ?? u).split("?")[0].endsWith("/api/chat/completions")) {
           const b = JSON.parse(o.body);
