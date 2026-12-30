@@ -4,6 +4,29 @@
 
 Chat s modelom Qwen4-35B-A3B, ktorý beží na tvojej karte (8 GB VRAM), pracuje so súbormi a spúšťa príkazy v tvojich projektoch. Bez cloudu a bez mesačných poplatkov.
 
+## Rýchla inštalácia
+
+### Linux (Ubuntu, NVIDIA RTX 40 s 8 GB)
+Skopíruj tento jeden riadok do terminálu (GitHub má vpravo tlačidlo na kopírovanie). Spusti ho ako bežný používateľ, bez `sudo` na začiatku:
+```bash
+sudo apt update && sudo apt install -y git curl && git clone https://github.com/roppikevo/nova-server.git && cd nova-server && bash install.sh
+```
+Potom:
+1. Odpovedaj na otázky: `y` = áno, Enter = nie. Pre základ potvrď balíky, Basalt, model (25,5 GB) a Open WebUI. Ak chýba CUDA, inštalátor si vypýta odkaz na runfile od [NVIDIA](https://developer.nvidia.com/cuda-downloads). Ak nainštaloval ovládač NVIDIA, reštartuj a spusti `cd nova-server && bash install.sh` znova.
+2. Otvor `http://IP-SERVERA:8080` a vytvor **prvý účet** (hlavný správca).
+3. Keď sa stránka sama obnoví, spusti v priečinku `nova-server` príkaz `bash dokonci.sh`.
+4. Obnov stránku (Ctrl+F5), vyber model **Qwen4 - server** a napíš „vytvor projekt môj-projekt“.
+
+### Windows 11 (WSL2, neotestované)
+V PowerShell **spustenom ako správca**:
+```powershell
+iwr https://raw.githubusercontent.com/roppikevo/nova-server/main/install-windows.ps1 -OutFile install-windows.ps1
+powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
+```
+Potom pokračuj [krokom 2 v návode pre Windows](INSTALL-WINDOWS.md#2-install-inside-ubuntu) (po anglicky).
+
+**Podrobné návody (po anglicky):** [Linux](INSTALL.md) · [Windows](INSTALL-WINDOWS.md). Inštalátor ešte nebol vyskúšaný na čistom počítači.
+
 ## Čo to je
 Kompletný domáci AI server: webová stránka s chatom, jazykový model na tvojej vlastnej karte a nástroje, ktorými model skutočne pracuje na tvojich projektoch. Neodpovedá iba textom. Vytvorí súbor, spustí ho, prečíta chybu a opraví ju. Spája Open WebUI, motor Basalt-RTX40 a model Qwen4-35B-A3B s vlastnou lištou, nástrojmi a inštalátorom.
 

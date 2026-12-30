@@ -4,6 +4,29 @@
 
 A chat with the Qwen4-35B-A3B model running on your own graphics card (8 GB VRAM). It works with your files and runs commands in your projects. No cloud and no monthly fees.
 
+## Quick install
+
+### Linux (Ubuntu, NVIDIA RTX 40 with 8 GB)
+Copy this one line into a terminal (GitHub shows a copy button on the right). Run it as your normal user, without `sudo` in front:
+```bash
+sudo apt update && sudo apt install -y git curl && git clone https://github.com/roppikevo/nova-server.git && cd nova-server && bash install.sh
+```
+Then:
+1. Answer the questions: `y` = yes, Enter = no. For the base system say yes to the packages, Basalt, the model (25.5 GB) and Open WebUI. If CUDA is missing, the installer asks for the link to the runfile from [NVIDIA](https://developer.nvidia.com/cuda-downloads). If it installed the NVIDIA driver, reboot and run `cd nova-server && bash install.sh` again.
+2. Open `http://SERVER-IP:8080` and create the **first account** (main administrator).
+3. When the page has reloaded by itself, run `bash dokonci.sh` in the `nova-server` folder.
+4. Reload the page (Ctrl+F5), choose the model **Qwen4 - server** and write "create project my-project".
+
+### Windows 11 (WSL2, untested)
+In PowerShell **run as administrator**:
+```powershell
+iwr https://raw.githubusercontent.com/roppikevo/nova-server/main/install-windows.ps1 -OutFile install-windows.ps1
+powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
+```
+Then continue with [step 2 of the Windows guide](INSTALL-WINDOWS.md#2-install-inside-ubuntu).
+
+**Full guides:** [Linux](INSTALL.md) · [Windows](INSTALL-WINDOWS.md). The installer has not been tried on a clean machine yet.
+
 ## What it is
 A complete home AI server: a chat web page, a language model on your own GPU, and tools that let the model actually work on your projects. It does not only answer with text. It creates a file, runs it, reads the error and fixes it. It combines Open WebUI, the Basalt-RTX40 engine and Qwen4-35B-A3B with its own control panel, tools and installer.
 
