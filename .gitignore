@@ -1,0 +1,11 @@
+*.key
+kluc
+*.env
+!config.example.env
+*.db
+*.log
+*.basalt
+*.gguf
+pouzivatelia.json
+projekty*.conf
+__pycache__/

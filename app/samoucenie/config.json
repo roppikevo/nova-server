@@ -1,0 +1,10 @@
+{
+  "switch_url": "http://127.0.0.1:18093",
+  "kluc_subor": "~/basalt-rtx40/api.key",
+  "rezim": "navrh",
+  "povol_beh": true,
+  "necinnost_min": 30,
+  "util_prah": 20,
+  "vzorka_sekund": 15,
+  "krok_rozpocet": 200
+}

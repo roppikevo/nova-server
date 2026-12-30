@@ -1,0 +1,186 @@
+#!/usr/bin/python3 -I
+"""agent - lokalny Qwen4 (cez Hermes) pracuje v kopii projektu, v uzavretom priestore.
+
+  agent                         zoznam projektov a stav
+  agent <projekt> "uloha"       zada ulohu
+  agent rozdiel <projekt>       ukaze zmeny oproti originalu
+  agent prijmi <projekt>        prenesie naposledy ukazane zmeny do originalu
+  agent zahod <projekt>         odlozi pracovnu kopiu (original sa nemeni)
+
+Povolene projekty: ~/.hermes-lokal/projekty.conf"""
+import fcntl, hashlib, http.client, json, os, shutil, signal, socketserver, subprocess, sys, threading, time, urllib.request
+from http.server import BaseHTTPRequestHandler
+H = os.path.expanduser("~"); BASE = H + "/agent-praca"; CFG = H + "/.hermes-lokal"; Q = "Qwen4-35B-A3B"
+PROG = CFG + "/program"; PREP = ("127.0.0.1", 18093); KEYF = H + "/basalt-rtx40/api.key"
+HERMES = [PROG + "/python/bin/python3", "-I", PROG + "/spusti.py"]
+ZAKAZ = [H + "/" + x for x in ("projects", "projekty", "pilot", "zadania", "dev", ".ssh", ".hermes", ".claude", ".codex", ".config")]
+CAS = 45 * 60
+def koniec(t): print(t, file=sys.stderr); sys.exit(1)
+
+def projekty():
+    o = {}
+    for r in open(CFG + "/projekty.conf"):
+        r = r.split("#")[0].strip()
+        if not r: continue
+        c = [x.strip() for x in r.split("|")]; p = os.path.realpath(os.path.expanduser(c[1]))
+        if not c[0].replace("-", "").replace("_", "").replace(".", "").isalnum() or c[0].startswith("."): koniec("Zly nazov projektu: " + c[0])
+        if p in (H, "/") or H.startswith(p + "/") or any(p == z or p.startswith(z + "/") for z in ZAKAZ): koniec("Tento priecinok nie je povoleny: " + p)
+        o[c[0]] = (p, [os.path.expanduser(x.strip()) for x in (c[2].split(",") if len(c) > 2 else []) if x.strip()])
+    return o
+
+GENV = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_GLOBAL": CFG + "/gitconfig", "GIT_CONFIG_SYSTEM": "/dev/null", "LC_ALL": "C.UTF-8",
+        "GIT_AUTHOR_NAME": "agent", "GIT_AUTHOR_EMAIL": "agent@localhost", "GIT_COMMITTER_NAME": "agent", "GIT_COMMITTER_EMAIL": "agent@localhost"}
+BEZ = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "submodule.recurse=false"]
+def sp(a, **k):
+    r = subprocess.run(a, env=GENV, capture_output=True, **k)
+    if r.returncode: raise RuntimeError(r.stderr.decode(errors="replace")[-600:])
+    return r.stdout
+def git(n, *a, **k): return sp(["git", *BEZ, "--git-dir", f"{BASE}/{n}/git", "--work-tree", f"{BASE}/{n}/strom", *a], cwd=f"{BASE}/{n}/strom", **k)
+def orig(p, *a, **k): return sp(["git", *BEZ, "-C", p, *a], **k)
+
+def zmeny(n):
+    """Zapise stav kopie a vrati rozdiel oproti zakladu. Git udaje su mimo dosahu agenta."""
+    S = f"{BASE}/{n}/strom"
+    for d, ds, fs in os.walk(S):
+        if d != S and ".git" in ds + fs: raise RuntimeError("Agent vytvoril vnoreny git v %s, odmietam ho citat." % d)
+        if d == S and ".git" in ds: ds.remove(".git")
+    git(n, "add", "-A"); return git(n, "diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", "zaklad")
+
+def odloz(n):
+    k = f"{BASE}/.odlozene"; os.makedirs(k, exist_ok=True); c = f"{k}/{n}"
+    if os.path.lexists(c): shutil.rmtree(c)
+    os.rename(f"{BASE}/{n}", c)
+
+def priprav(n, p):
+    K = f"{BASE}/{n}"; h = orig(p, "rev-parse", "HEAD").decode().strip()
+    if os.path.isdir(K + "/git"):
+        if git(n, "rev-parse", "zaklad").decode().strip() == h: return
+        if zmeny(n): print("Pozor: original sa medzitym zmenil, kopia ma este neprijate zmeny. Pokracujem v nej."); return
+        odloz(n)
+    elif os.path.isdir(K): odloz(n)
+    os.makedirs(K + "/strom")
+    sp(["git", *BEZ, "clone", "-q", "--bare", "--depth", "1", "--no-tags", "file://" + p, K + "/git"])
+    git(n, "config", "core.bare", "false"); git(n, "remote", "remove", "origin"); git(n, "tag", "zaklad", h); git(n, "checkout", "-q", "-f", "--detach", h)
+    z = len(orig(p, "status", "--short", "--untracked-files=no").splitlines())
+    if z: print(f"Pozor: original ma {z} nezapisanych zmien, v kopii nie su.")
+
+def stav():
+    try: return json.load(urllib.request.urlopen("http://%s:%d/stav" % PREP, timeout=5))["prepinac"]
+    except Exception: return {}
+class Most(BaseHTTPRequestHandler):
+    """Jedina cesta von z ohrady: len odpovede Qwen4 a len ked je prave pripojeny."""
+    protocol_version = "HTTP/1.1"
+    def address_string(s): return "agent"
+    def log_message(s, *a): pass
+    def j(s, k, d):
+        b = json.dumps(d).encode(); s.send_response(k); s.send_header("Content-Type", "application/json"); s.send_header("Content-Length", str(len(b))); s.end_headers(); s.wfile.write(b)
+    def do_GET(s):
+        if s.path.split("?")[0] == "/v1/models": return s.j(200, {"object": "list", "data": [{"id": Q, "object": "model", "context_length": 65536}]})
+        s.j(404, {"error": {"message": "nepovolene"}})
+    def do_POST(s):
+        s.close_connection = True; l = int(s.headers.get("Content-Length") or 0)
+        if s.path != "/v1/chat/completions" or not 0 < l < 8 << 20: return s.j(404, {"error": {"message": "nepovolene"}})
+        try: d = json.loads(s.rfile.read(l)); d["model"] = Q
+        except Exception: return s.j(400, {"error": {"message": "zla poziadavka"}})
+        t = time.time(); hlas = False
+        while True:
+            v = stav()
+            if v.get("pripojeny") == Q and not v.get("pripaja"): break
+            if not hlas: print("\n[agent] Qwen4 nie je pripojeny, cakam. Vyber ho v Open WebUI.", flush=True); hlas = True
+            if time.time() - t > 900: return s.j(503, {"error": {"message": "Qwen4 nie je pripojeny"}})
+            time.sleep(3)
+        c = http.client.HTTPConnection(*PREP, timeout=900)
+        try:
+            c.request("POST", s.path, json.dumps(d).encode(), {"Content-Type": "application/json", "Authorization": "Bearer " + open(KEYF).readline().strip()}); r = c.getresponse()
+            s.send_response(503 if r.status == 409 else r.status); s.send_header("Content-Type", r.getheader("Content-Type") or "application/json"); s.send_header("Transfer-Encoding", "chunked"); s.end_headers()
+            while True:
+                b = r.read1(65536)
+                if b and b'"id": "prepinac"' in b: return      # prerusene prepnutim modelu: spojenie zhodit, Hermes to skusi znova
+                s.wfile.write(b"%x\r\n%s\r\n" % (len(b), b)); s.wfile.flush()
+                if not b: return
+        except (BrokenPipeError, ConnectionResetError): pass
+        except Exception as e: print("\n[agent] spojenie s modelom:", e, flush=True)
+        finally: c.close()
+class Srv(socketserver.ThreadingMixIn, socketserver.UnixStreamServer): daemon_threads = True
+
+def ohrada(n, ro, prikaz):
+    K = f"{BASE}/{n}"; D = f"/praca/{n}"; HH = f"{CFG}/stav/{n}"; os.makedirs(HH, exist_ok=True); shutil.copy(CFG + "/config.yaml", HH + "/config.yaml")
+    os.makedirs(K + "/strom/.git", exist_ok=True)
+    a = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--hostname", "agent", "--ro-bind", "/usr", "/usr"]
+    for x in ("bin", "sbin", "lib", "lib64"):
+        if os.path.islink("/" + x): a += ["--symlink", os.readlink("/" + x), "/" + x]
+    for x in ("ld.so.cache", "ld.so.conf", "ld.so.conf.d", "alternatives", "ssl", "localtime", "passwd", "group", "nsswitch.conf", "hosts", "mime.types"): a += ["--ro-bind-try", "/etc/" + x, "/etc/" + x]
+    a += ["--proc", "/proc", "--dev", "/dev", "--size", str(2 << 30), "--tmpfs", "/tmp", "--size", str(1 << 30), "--tmpfs", H]
+    for x in (PROG, H + "/.local/share/uv/python"): a += ["--ro-bind", x, x]
+    for x in ro: a += ["--ro-bind", x, x]
+    a += ["--bind", HH, "/hermes", "--bind", K + "/strom", D, "--ro-bind", K + "/git", D + "/.git", "--ro-bind", K + "/spoj", "/spoj", "--chdir", D]
+    P = ":".join([x + "/bin" for x in ro if os.path.isdir(x + "/bin")] + ["/usr/local/bin", "/usr/bin", "/bin"])
+    for k, v in {"HOME": H, "HERMES_HOME": "/hermes", "PATH": P, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TERM": "dumb", "NO_COLOR": "1", "TMPDIR": "/tmp", "PYTHONDONTWRITEBYTECODE": "1", "CUDA_VISIBLE_DEVICES": "", "GIT_OPTIONAL_LOCKS": "0"}.items(): a += ["--setenv", k, v]
+    return a + ["/usr/bin/python3", "-I", "/spoj/vnutri.py", *prikaz]
+
+def spusti(n, ro, prikaz, uloha=""):
+    S = f"{BASE}/{n}/spoj"; os.makedirs(S, exist_ok=True); so = S + "/s"
+    if os.path.lexists(so): os.unlink(so)
+    shutil.copy(CFG + "/vnutri.py", S + "/vnutri.py"); open(S + "/uloha.txt", "w").write(uloha)
+    m = Srv(so, Most); threading.Thread(target=m.serve_forever, daemon=True).start()
+    x = subprocess.Popen(["nice", "-n", "5", *ohrada(n, ro, prikaz)], stdin=subprocess.DEVNULL, env={"PATH": "/usr/bin:/bin"})
+    try: return x.wait(CAS)
+    except subprocess.TimeoutExpired: print("\n[agent] cas vyprsal, ukoncujem.", flush=True); return 124
+    except KeyboardInterrupt: return 130
+    finally:
+        if x.poll() is None: x.kill(); x.wait()      # koniec bwrap = koniec vsetkeho v ohrade
+        m.shutdown(); os.unlink(so)
+
+NAVOD = """You are a coding agent working in {d}. Work only inside this directory. There is no internet and no GPU.
+Read the relevant files before changing them. Make the smallest change that solves the task. Never weaken or delete existing tests to make them pass.
+The .git directory is read-only: do not commit, the user reviews your changes. Run the relevant tests at the end and report honestly what passed, what failed and what you did not verify.
+Write the final report in the language of the task.
+
+TASK:
+"""
+def main():
+    sys.stdout.reconfigure(line_buffering=True); a = sys.argv[1:]; P = projekty(); os.makedirs(BASE, mode=0o700, exist_ok=True)
+    if not a or a[0] in ("-h", "--help", "pomoc"):
+        print(__doc__, "\n\nProjekty:"); v = stav()
+        for n, (p, _) in P.items(): print("  %-18s %s%s" % (n, p, "  (ma pracovnu kopiu)" if os.path.isdir(f"{BASE}/{n}/git") else ""))
+        return print("Model:", v.get("pripojeny") or "nepripojeny")
+    z = open(BASE + "/.zamok", "w")
+    try: fcntl.flock(z, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: koniec("Agent prave pracuje na inej ulohe.")
+    os.set_inheritable(z.fileno(), False)
+    if a[0] in ("rozdiel", "prijmi", "zahod", "_test"):
+        if len(a) < 2 or a[1] not in P: koniec("Neznamy projekt.")
+        n = a[1]; p, ro = P[n]; K = f"{BASE}/{n}"
+        if a[0] == "_test": priprav(n, p); sys.exit(spusti(n, ro, a[2:]))
+        if not os.path.isdir(K + "/git"): koniec("Projekt nema pracovnu kopiu.")
+        if a[0] == "zahod": odloz(n); return print("Kopia odlozena do ~/agent-praca/.odlozene, original je bez zmeny.")
+        d = zmeny(n); o = hashlib.sha256(d).hexdigest(); F = K + "/ukazane"
+        if not d: return print("Ziadne zmeny.")
+        if a[0] == "rozdiel":
+            open(F, "w").write(o); sys.stdout.buffer.write(git(n, "diff", "--cached", "--stat", "zaklad") + b"\n" + d); return
+        if not os.path.exists(F) or open(F).read() != o: koniec("Najprv si zmeny pozri: agent rozdiel " + n)
+        try: orig(p, "apply", "--check", "--binary", "-", input=d)
+        except RuntimeError as e: koniec("Zmeny sa do originalu nedaju preniest, nic som nezmenil:\n%s" % e)
+        orig(p, "apply", "--binary", "-", input=d); odloz(n); return print("Zmeny su v originali (nezapisane v gite): " + p)
+    n = a[0]
+    if n not in P: koniec("Neznamy projekt. Zoznam: agent")
+    u = " ".join(a[1:]).strip()
+    if not u: koniec('Chyba uloha: agent %s "co ma urobit"' % n)
+    if os.path.exists(CFG + "/VYPNUTE"): koniec("Hermes je vypnuty. Zapni ho v Open WebUI hore pri nazve modelu.")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143)); signal.signal(signal.SIGHUP, lambda *_: sys.exit(129))
+    t = time.time(); zz = {"projekt": n, "uloha": u[:300], "od": t}; zapis(".bezi", {"pid": os.getpid(), **zz}); rc = 1; zm = None
+    try: rc, zm = uloha(n, u, P[n], t)
+    except SystemExit as e: rc = e.code; raise
+    finally: zapis(".posledna", {**zz, "trvalo": round(time.time() - t), "rc": rc, "zmeny": zm}); os.unlink(BASE + "/.bezi")
+    sys.exit(rc)
+def zapis(f, d):
+    with open(BASE + "/" + f + ".n", "w") as x: json.dump(d, x)
+    os.replace(BASE + "/" + f + ".n", BASE + "/" + f)
+def uloha(n, u, P, t):
+    p, ro = P; print("[agent] pripravujem kopiu projektu " + n); priprav(n, p); print("[agent] Hermes zacina")
+    rc = spusti(n, ro, [*HERMES, "chat", "--query-file", "/spoj/uloha.txt", "--oneshot", "-t", "terminal,file,todo", "--max-turns", "80", "--run-budget", str(CAS - 300)], NAVOD.format(d="/praca/" + n) + u)
+    d = zmeny(n); print("\n[agent] %s za %.0f s" % ("koniec" if rc == 0 else "SKONCIL S CHYBOU %d" % rc, time.time() - t))
+    print(git(n, "diff", "--cached", "--stat", "zaklad").decode() + "Zmeny si pozri: agent rozdiel " + n if d else "Ziadne zmeny v suboroch."); return rc, bool(d)
+if __name__ == "__main__":
+    try: main()
+    except RuntimeError as e: koniec("Chyba: %s" % e)

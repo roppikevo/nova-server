@@ -1,0 +1,15 @@
+model:
+  default: Qwen4-35B-A3B
+  provider: custom
+  base_url: http://127.0.0.1:8000/v1
+  api_key: lokalny
+  context_length: 65536
+terminal:
+  backend: local
+  cwd: .
+  timeout: 300
+agent:
+  max_turns: 80
+display:
+  compact: true
+  streaming: false

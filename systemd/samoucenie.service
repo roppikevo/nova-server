@@ -1,0 +1,9 @@
+[Unit]
+Description=Samoucenie aktivneho jadra (dozorca, rezim navrh)
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/samoucenie/dozorca.py
+Restart=on-failure
+Nice=15
+[Install]
+WantedBy=default.target
