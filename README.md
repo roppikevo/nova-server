@@ -25,10 +25,7 @@ powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 ```
 Then continue with [step 2 of the Windows guide](INSTALL-WINDOWS.md#2-install-inside-ubuntu).
 
-### Mac and iOS: not supported
-There is no version for macOS (iMac, MacBook, Mac mini) or for iPhone and iPad, and none is planned. This project is built for Linux and NVIDIA RTX 40 cards. Apple has its own system, so Mac users and developers need to handle their own port; we cannot provide support for it. The [licence](LICENSE) allows noncommercial modifications.
-
-You can still open an already installed server from an Apple device in a web browser on your home network.
+**macOS and iOS:** not supported. Apple users and developers have to sort it out themselves.
 
 **Full guides:** [Linux](INSTALL.md) · [Windows](INSTALL-WINDOWS.md). The installer has not been tried on a clean machine yet.
 

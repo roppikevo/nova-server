@@ -25,10 +25,7 @@ powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 ```
 Potom pokračuj [krokom 2 v návode pre Windows](INSTALL-WINDOWS.md#2-install-inside-ubuntu) (po anglicky).
 
-### Mac a iOS: nepodporované
-Verzia pre macOS (iMac, MacBook, Mac mini) ani pre iPhone a iPad nie je a neplánuje sa. Projekt je postavený pre Linux a karty NVIDIA RTX 40. Apple má vlastný systém, preto si úpravu pre Mac musia používatelia a vývojári vyriešiť sami; podporu k nej neposkytujeme. [Licencia](LICENSE) nekomerčné úpravy dovoľuje.
-
-Už nainštalovaný server si však môžeš z Apple zariadenia otvoriť v prehliadači cez domácu sieť.
+**macOS a iOS:** nepodporované. Používatelia a vývojári Apple si to musia vyriešiť sami.
 
 **Podrobné návody (po anglicky):** [Linux](INSTALL.md) · [Windows](INSTALL-WINDOWS.md). Inštalátor ešte nebol vyskúšaný na čistom počítači.
 
