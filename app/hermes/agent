@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler
 H = os.path.expanduser("~"); BASE = H + "/agent-praca"; CFG = H + "/.hermes-lokal"; Q = "Qwen4-35B-A3B"
 PROG = CFG + "/program"; PREP = ("127.0.0.1", 18093); KEYF = H + "/basalt-rtx40/api.key"
 HERMES = [PROG + "/python/bin/python3", "-I", PROG + "/spusti.py"]
-ZAKAZ = [H + "/" + x for x in ("projects", "projekty", "pilot", "zadania", "dev", ".ssh", ".hermes", ".claude", ".codex", ".config")]
+ZAKAZ = [H + "/" + x for x in (".ssh", ".hermes", ".claude", ".codex", ".config")]
 CAS = 45 * 60
 def koniec(t): print(t, file=sys.stderr); sys.exit(1)
 
