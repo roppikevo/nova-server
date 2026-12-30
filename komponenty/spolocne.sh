@@ -36,8 +36,10 @@ stiahni() {
 klon() {
   local url=$1 d=$2 rev=$3
   [ "$DRY" = 1 ] && { echo "  [dry run] git clone $url ($rev) -> $d"; return 0; }
+  if [ ! -d "$d/.git" ] && [ -n "$(ls -A "$d" 2>/dev/null)" ]; then
+    echo "  $d already exists and is not a git copy. Leaving it unchanged; move it away and run again."; return 1; fi
   while [ ! -d "$d/.git" ]; do
-    git clone "$url" "$d" && break; rm -rf "$d"
+    git clone "$url" "$d" && break      # git removes its own unfinished copy
     url=$(odkaz "Could not clone the repository: $url"); [ -n "$url" ] || return 1
   done
   git -C "$d" checkout -q "$rev" || { echo "  The repository has no revision $rev."; ano "  Use the latest revision (untested)?"; }

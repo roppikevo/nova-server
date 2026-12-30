@@ -30,6 +30,8 @@ cd nova-server
 bash install.sh --dry-run   # only shows the steps
 bash install.sh
 ```
+If nova-server is already installed, the installer lists the files it would replace, asks first and saves them to `~/nova-server-backup-DATE`.
+
 It asks for your `sudo` password itself. Answer questions with `y` = yes, Enter = no. For the base system confirm the packages, Basalt, the model (25.5 GB) and Open WebUI. Add-ons can be skipped and added later.
 
 ## 5. First account and finishing
@@ -55,6 +57,7 @@ If the server's IP changes, edit `NOVA_HOSTS` in `~/.config/nova-server.env` and
 | the model does not answer (loading takes about a minute) | `tail -50 ~/nova-agent/basalt40/server.log` |
 | the model cannot work with files | `systemctl --user status most`; did you run `dokonci.sh`? |
 | something was skipped or failed | run `bash install.sh` again |
+| an update replaced your own changes | `bash ~/nova-server-backup-DATE/restore.sh`, then reboot |
 
 ## Uninstall
 ```bash

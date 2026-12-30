@@ -10,8 +10,10 @@ MODEL_FILE=Qwen4-35B-A3B-orcarouter-abl-STQ-2.25bpw.basalt
 MODEL_SHA=36d469dce8369f365af56e94124ca03b262628100f789571bffb0797894c57b2
 MODEL_DIR=/opt/ai/models/basalt-qwen4-35b-a3b
 CONF=$HOME/.config/nova-server.env
-. komponenty/spolocne.sh
+. komponenty/spolocne.sh; . komponenty/zaloha.sh
+USER=${USER:-$(id -un)}
 [ "$(id -u)" != 0 ] || { echo "Do not run with sudo."; exit 1; }
+over_existujucu
 
 krok "0/8 Missing basics"
 command -v curl >/dev/null || { ano "Install curl?" && run sudo apt-get install -y curl; }
@@ -58,6 +60,8 @@ if [ -f "$CONF" ]; then echo "  $CONF already exists, leaving it unchanged"; els
   SIGN=0; ano "Allow sign-up of new accounts? (anyone who can open the page can create one)" && SIGN=1
   if [ $DRY = 0 ]; then mkdir -p "$HOME/.config"; sed "s|^NOVA_HOSTS=.*|NOVA_HOSTS=$H|; s|^NOVA_CUDA=.*|NOVA_CUDA=$CUDA|; s|^NOVA_SIGNUP=0|NOVA_SIGNUP=$SIGN|; s|[[:space:]]*#.*||" config.example.env > "$CONF"; fi
 fi
+
+zalohuj   # existing files are saved before the first one is replaced
 
 krok "4/8 Basalt (model engine, MIT licence, $BASALT_REPO)"
 if ano "Download and build Basalt-RTX40 (revision $BASALT_REV)?"; then
@@ -137,3 +141,4 @@ echo "1. Open http://$(hostname):8080 (or the server IP) and create the FIRST ac
 echo "2. Wait until the page reloads by itself (it connects the models)."
 echo "3. Then run: bash dokonci.sh"
 echo "If something failed or was skipped, run the installer again - it skips or re-checks finished steps."
+[ $EXISTUJE = 0 ] || echo "This was an update: reboot the server so that running services load the new files."
